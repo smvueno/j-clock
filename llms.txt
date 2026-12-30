@@ -15,6 +15,7 @@
 - White flash on every new minute, with three fade speeds. Can be turned off.
 - Keeps the screen on. On iPhone the installed app needs iOS 18.4 or newer for this.
 - Shows the device's own time. Fine-tune in steps of 0.1 seconds.
+- Time zone: automatic from the device, or picked from a list.
 - Updates only when the user taps the update button.
 
 ## Privacy

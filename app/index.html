@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- J-CLOCK 1.0.0. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
+<!-- J-CLOCK 1.1.0. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -66,6 +66,8 @@ h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
 .sw:checked{background:#fff;border-color:#fff}.sw:checked::after{background:#000;transform:translateX(24px)}
 input[type=range]{width:100%;height:32px;accent-color:#fff}
 #updRow,#insRow{border-top:0;margin-bottom:8px}
+select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 44px 0 16px;border:0;border-radius:14px;color:#fff;color-scheme:dark;font:inherit;font-weight:600;
+  background:var(--well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
 .step{display:flex;align-items:center;gap:4px;flex:none}
 .step button,.txt:not(.main){min-width:46px;min-height:44px;padding:0 14px;border-radius:13px;background:var(--well);font-weight:600}
 .step output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
@@ -94,6 +96,7 @@ footer{gap:14px;border-top:1px solid var(--line);padding-top:16px;display:flex;j
   <div class="row"><span>When sideways</span><div class="seg" data-k="land"></div></div>
   <div class="row"><span>Direction<small>Sideways works even if your phone’s rotation is locked</small></span><div class="seg" data-k="turn"></div></div>
   <div class="row"><span>Hours</span><div class="seg" data-k="hours"></div></div>
+  <div class="row stack"><label for="zone">Time zone<small id="zoneS"></small></label><select id="zone"></select></div>
   <div class="row"><label for="flashOn">Flash on every new minute</label><input class="sw" type="checkbox" id="flashOn"></div>
   <div class="row stack" id="fadeRow"><span>Flash fade</span><div class="seg" data-k="fade"></div><button class="txt" id="test">Test flash</button></div>
   <div class="row"><label for="awake">Keep screen on<small id="awakeS"></small></label><input class="sw" type="checkbox" id="awake"></div>
@@ -115,12 +118,48 @@ const OPTS={
   hours:[['24','24 h'],['12','12 h']],
   fade:[['300','Quick'],['600','Normal'],['1200','Slow']]
 };
-const DEF={font:FONTS[0].id,color:'#ffffff',bright:100,fit:'fit',land:'line',turn:'auto',scale:85,hours:'24',flashOn:true,fade:'600',awake:true,shift:true,off:0};
+const DEF={font:FONTS[0].id,color:'#ffffff',bright:100,fit:'fit',land:'line',turn:'auto',scale:85,hours:'24',flashOn:true,fade:'600',awake:true,shift:true,off:0,zone:'auto'};
 const $=id=>document.getElementById(id), KEY='j-clock-2';
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const font=()=>FONTS.find(f=>f.id===S.font)||FONTS[0];
+
+/* ---------- time zone ----------
+   'auto' follows the phone. The zone rules come from the phone too, so this works offline. */
+const COMMON=['UTC','America/Los_Angeles','America/New_York','America/Sao_Paulo','Europe/London','Europe/Copenhagen','Europe/Helsinki','Asia/Dubai','Asia/Kolkata','Asia/Bangkok','Asia/Singapore','Asia/Tokyo','Australia/Sydney'];
+let zoneFor='auto',zoneFmt=null;
+function useZone(){
+  zoneFor=S.zone;zoneFmt=null;
+  if(S.zone==='auto')return;
+  try{zoneFmt=new Intl.DateTimeFormat('en-GB',{timeZone:S.zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+  catch{S.zone=zoneFor='auto'}   // this phone does not know that zone
+}
+function clockTime(sec){
+  const d=new Date(sec*1000);
+  if(zoneFor!==S.zone)useZone();
+  if(!zoneFmt)return [d.getHours(),d.getMinutes(),d.getSeconds()];
+  const p={};for(const x of zoneFmt.formatToParts(d))p[x.type]=+x.value;
+  return [p.hour%24,p.minute,p.second];
+}
+const cityOf=z=>z==='UTC'?'UTC':z.split('/').slice(1).reverse().join(', ').replace(/_/g,' ');
+function zoneNote(){
+  const z=S.zone==='auto'?undefined:S.zone, f=new Intl.DateTimeFormat('en-GB',{timeZone:z,timeZoneName:'shortOffset'});
+  const off=(f.formatToParts(new Date()).find(x=>x.type==='timeZoneName')||{}).value||'', here=f.resolvedOptions().timeZone||'UTC';
+  return (S.zone==='auto'?'From this device: '+cityOf(here.includes('/')?here:'UTC'):cityOf(S.zone))+(off==='GMT'?', UTC+0':off?', '+off.replace('GMT','UTC'):'');
+}
+function fillZones(){
+  let all=[];try{all=Intl.supportedValuesOf('timeZone')}catch{}
+  const groups={Common:COMMON};
+  for(const z of all)if(z.includes('/')&&!z.startsWith('Etc/'))(groups[z.split('/')[0]]||=[]).push(z);
+  if(S.zone!=='auto'&&!COMMON.includes(S.zone)&&!all.includes(S.zone))groups.Common=[...COMMON,S.zone];
+  $('zone').append(new Option('Automatic (from phone)','auto'));
+  for(const [name,zones] of Object.entries(groups)){
+    const g=document.createElement('optgroup');g.label=name;
+    for(const z of name==='Common'?zones:zones.sort((a,b)=>cityOf(a).localeCompare(cityOf(b))))g.append(new Option(cityOf(z),z));
+    $('zone').append(g);
+  }
+}
 
 /* ---------- face ---------- */
 const NS='http://www.w3.org/2000/svg', face=$('face'), group=face.appendChild(document.createElementNS(NS,'g'));
@@ -153,9 +192,9 @@ function layout(){
   });
 }
 function draw(sec){
-  const d=new Date(sec*1000);let h=d.getHours();
+  let [h,m,s]=clockTime(sec);
   if(S.hours==='12')h=h%12||12;
-  const n=v=>String(v).padStart(2,'0'), str=n(h)+n(d.getMinutes())+n(d.getSeconds()), g=font().d;
+  const n=v=>String(v).padStart(2,'0'), str=n(h)+n(m)+n(s), g=font().d;
   for(let i=0;i<6;i++)if(cur[i]!==str[i]){cur[i]=str[i];cells[i].setAttribute('d',g[+str[i]])}
 }
 function redraw(){cur.fill('');layout();if(shown!==null)draw(shown)}
@@ -212,6 +251,8 @@ function apply(){
   document.querySelectorAll('[data-k]').forEach(s=>[...s.children].forEach(b=>b.setAttribute('aria-checked',b.dataset.v===S[s.dataset.k])));
   [...$('fonts').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.v===font().id));
   for(const k of ['flashOn','awake','shift'])$(k).checked=S[k];
+  if(zoneFor!==S.zone)useZone();
+  $('zone').value=S.zone;
   $('bright').value=S.bright;$('scale').value=S.scale;$('scaleO').textContent=S.scale+'%';$('fadeRow').hidden=!S.flashOn;
   $('off').textContent=(S.off>0?'+':S.off<0?'−':'')+Math.abs(S.off/1000).toFixed(1)+' s';
   redraw();awake();
@@ -231,8 +272,10 @@ $('bright').oninput=e=>set('bright',+e.target.value);
 $('scale').oninput=e=>set('scale',+e.target.value);
 $('less').onclick=()=>set('off',Math.max(-60000,S.off-100),1);
 $('more').onclick=()=>set('off',Math.min(60000,S.off+100),1);
+fillZones();
+$('zone').onchange=e=>{set('zone',e.target.value);$('zoneS').textContent=zoneNote()};
 $('test').onclick=flash;
-$('reset').onclick=()=>{S={...DEF};save();apply();shown=null;kick()};
+$('reset').onclick=()=>{S={...DEF};save();apply();$('zoneS').textContent=zoneNote();shown=null;kick()};
 
 const root=document.documentElement;
 const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -254,7 +297,7 @@ for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventLi
 
 let idle;
 function wake(ms=2500){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if($('sheet').hidden)document.body.classList.add('idle')},ms)}
-function openS(help){document.body.classList.add('set');$('sheet').hidden=$('scrim').hidden=false;$('bar').hidden=true;$('how').hidden=!help;$('sheet').scrollTop=0;$('done').focus({preventScroll:true})}
+function openS(help){$('zoneS').textContent=zoneNote();document.body.classList.add('set');$('sheet').hidden=$('scrim').hidden=false;$('bar').hidden=true;$('how').hidden=!help;$('sheet').scrollTop=0;$('done').focus({preventScroll:true})}
 function closeS(){document.body.classList.remove('set');$('sheet').hidden=$('scrim').hidden=true;$('bar').hidden=false;wake()}
 $('open').onclick=()=>openS(false);$('done').onclick=$('scrim').onclick=closeS;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeS();else wake()});
@@ -292,7 +335,7 @@ btns.forEach(b=>b.onclick=install);
 /* ---------- updates ----------
    The worker (see tools/worker.mjs) downloads a new version in the background and keeps it aside.
    Nothing changes until the person taps Update. Without internet every check just fails quietly. */
-const BUILD='1.0.0-077a16302468d412', VERSION='1.0.0';
+const BUILD='1.1.0-e71851258c1ce8c5', VERSION='1.1.0';
 const upd=document.querySelectorAll('.update');
 let reg=null,fresh=null,applying=false;
 $('ver').textContent='J-CLOCK '+VERSION;
