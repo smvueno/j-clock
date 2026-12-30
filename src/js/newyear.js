@@ -2,7 +2,7 @@
    Counts down to the next 1 January in the chosen time zone. The last ten seconds fill the
    screen, each with one firework, then the big show and the year in lights. It starts by itself in the last ten
    seconds of the year if the clock is open. Without the graphics for it, the year shows in plain numbers. */
-let party=null,sky=null;const SHOW=68;   // seconds until the clock comes back
+let party=null,sky=null;const SHOW=60;   // seconds until the clock comes back
 const stage=make(face,'g');stage.style.display='none';
 const digits=Array.from({length:7},()=>make(stage,'path')), labels=Array.from({length:4},()=>{const t=make(stage,'text');t.setAttribute('font-weight','700');return t});
 function newYearAfter(sec){
