@@ -6,7 +6,7 @@ const OPTS={
   hours:[['24','24 h'],['12','12 h']],
   fade:[['300','Quick'],['600','Normal'],['1200','Slow']]
 };
-const DEF={font:FONTS[0].id,color:'#ffffff',bright:100,fit:'fit',land:'line',turn:'auto',scale:85,hours:'24',flashOn:true,fade:'600',awake:true,shift:true,off:0};
+const DEF={font:FONTS[0].id,color:'#ffffff',bright:100,fit:'fit',land:'line',turn:'auto',scale:85,hours:'24',flashOn:true,fade:'600',awake:true,shift:true,off:0,zone:'auto'};
 const $=id=>document.getElementById(id), KEY='j-clock-2';
 let S={...DEF};
 try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}

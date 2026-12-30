@@ -1,6 +1,6 @@
 {
   "name": "j-clock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A big, exact clock that flashes white on every new minute. Works offline.",
   "author": "Jens Madsen",
   "license": "SEE LICENSE IN LICENSE",

@@ -29,9 +29,9 @@ function layout(){
   });
 }
 function draw(sec){
-  const d=new Date(sec*1000);let h=d.getHours();
+  let [h,m,s]=clockTime(sec);
   if(S.hours==='12')h=h%12||12;
-  const n=v=>String(v).padStart(2,'0'), str=n(h)+n(d.getMinutes())+n(d.getSeconds()), g=font().d;
+  const n=v=>String(v).padStart(2,'0'), str=n(h)+n(m)+n(s), g=font().d;
   for(let i=0;i<6;i++)if(cur[i]!==str[i]){cur[i]=str[i];cells[i].setAttribute('d',g[+str[i]])}
 }
 function redraw(){cur.fill('');layout();if(shown!==null)draw(shown)}

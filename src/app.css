@@ -47,6 +47,8 @@ h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
 .sw:checked{background:#fff;border-color:#fff}.sw:checked::after{background:#000;transform:translateX(24px)}
 input[type=range]{width:100%;height:32px;accent-color:#fff}
 #updRow,#insRow{border-top:0;margin-bottom:8px}
+select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 44px 0 16px;border:0;border-radius:14px;color:#fff;color-scheme:dark;font:inherit;font-weight:600;
+  background:var(--well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
 .step{display:flex;align-items:center;gap:4px;flex:none}
 .step button,.txt:not(.main){min-width:46px;min-height:44px;padding:0 14px;border-radius:13px;background:var(--well);font-weight:600}
 .step output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}

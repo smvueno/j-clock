@@ -131,3 +131,33 @@ test('digits stay inside the screen and centred, in every font and layout', asyn
   }
   await p.close();
 });
+
+test('time zone: automatic from the phone, or picked from the list', async () => {
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Helsinki', viewport: { width: 360, height: 740 } });
+  const p = await ctx.newPage();
+  await p.goto(base);
+  const at = Date.UTC(2026, 0, 1, 20, 5, 9) / 1000, july = Date.UTC(2026, 6, 1, 12, 0, 0) / 1000;
+  const time = (sec) => p.evaluate((s) => clockTime(s).join(':'), sec);
+  assert.equal(await time(at), '22:5:9');
+  await p.evaluate('openS(false)');
+  assert.match(await p.textContent('#zoneS'), /^From this device: Helsinki, UTC\+[23]$/);
+  await p.selectOption('#zone', 'Asia/Tokyo');
+  assert.equal(await time(at), '5:5:9');
+  assert.equal(await p.textContent('#zoneS'), 'Tokyo, UTC+9');
+  await p.selectOption('#zone', 'Asia/Kolkata'); // half hours
+  assert.equal(await time(at), '1:35:9');
+  await p.selectOption('#zone', 'Europe/London'); // summer time
+  assert.equal(await time(july), '13:0:0');
+  await p.selectOption('#zone', 'UTC');
+  assert.equal(await time(Date.UTC(2026, 0, 1) / 1000), '0:0:0', 'midnight is 00');
+  await p.selectOption('#zone', 'Asia/Tokyo');
+  await p.reload();
+  assert.equal(await time(at), '5:5:9', 'remembered');
+  await p.evaluate('openS(false)');
+  assert.ok((await p.locator('#zone option').count()) > 300);
+  await p.evaluate("set('zone','Mars/Base')");
+  assert.equal(await time(at), '22:5:9', 'unknown zone falls back to the phone');
+  await p.selectOption('#zone', 'auto');
+  assert.equal(await time(at), '22:5:9');
+  await ctx.close();
+});

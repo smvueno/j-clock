@@ -1,7 +1,7 @@
 J-CLOCK repo root.
 
 - src/index.html, src/app.css: the clock's page and look
-- src/js/: state (settings), face (drawing), time (timing and flash), awake (screen on), settings, install, update, start. Joined in that order by the build
+- src/js/: state (settings), zone (time zones), face (drawing), time (timing and flash), awake (screen on), settings, install, update, start. Joined in that order by the build
 - src/digits.json: the number shapes, one entry per font
 - src/assets/: manifest and app icons
 - site/: the landing page

@@ -4,6 +4,8 @@ function apply(){
   document.querySelectorAll('[data-k]').forEach(s=>[...s.children].forEach(b=>b.setAttribute('aria-checked',b.dataset.v===S[s.dataset.k])));
   [...$('fonts').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.v===font().id));
   for(const k of ['flashOn','awake','shift'])$(k).checked=S[k];
+  if(zoneFor!==S.zone)useZone();
+  $('zone').value=S.zone;
   $('bright').value=S.bright;$('scale').value=S.scale;$('scaleO').textContent=S.scale+'%';$('fadeRow').hidden=!S.flashOn;
   $('off').textContent=(S.off>0?'+':S.off<0?'−':'')+Math.abs(S.off/1000).toFixed(1)+' s';
   redraw();awake();
@@ -23,8 +25,10 @@ $('bright').oninput=e=>set('bright',+e.target.value);
 $('scale').oninput=e=>set('scale',+e.target.value);
 $('less').onclick=()=>set('off',Math.max(-60000,S.off-100),1);
 $('more').onclick=()=>set('off',Math.min(60000,S.off+100),1);
+fillZones();
+$('zone').onchange=e=>{set('zone',e.target.value);$('zoneS').textContent=zoneNote()};
 $('test').onclick=flash;
-$('reset').onclick=()=>{S={...DEF};save();apply();shown=null;kick()};
+$('reset').onclick=()=>{S={...DEF};save();apply();$('zoneS').textContent=zoneNote();shown=null;kick()};
 
 const root=document.documentElement;
 const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -46,7 +50,7 @@ for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventLi
 
 let idle;
 function wake(ms=2500){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if($('sheet').hidden)document.body.classList.add('idle')},ms)}
-function openS(help){document.body.classList.add('set');$('sheet').hidden=$('scrim').hidden=false;$('bar').hidden=true;$('how').hidden=!help;$('sheet').scrollTop=0;$('done').focus({preventScroll:true})}
+function openS(help){$('zoneS').textContent=zoneNote();document.body.classList.add('set');$('sheet').hidden=$('scrim').hidden=false;$('bar').hidden=true;$('how').hidden=!help;$('sheet').scrollTop=0;$('done').focus({preventScroll:true})}
 function closeS(){document.body.classList.remove('set');$('sheet').hidden=$('scrim').hidden=true;$('bar').hidden=false;wake()}
 $('open').onclick=()=>openS(false);$('done').onclick=$('scrim').onclick=closeS;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeS();else wake()});
