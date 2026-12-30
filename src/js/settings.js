@@ -1,10 +1,11 @@
 /* ---------- settings ----------
-   Five tabs. Every change shows on the clock above right away. */
+   Five tabs, and around New Year one more for the fireworks. Every change shows on the clock above right away. */
 const ICON={
   colour:'<path d="M12 3s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3z"/>',
   font:'<path d="M4 7l3-2v14M12 8a3.500 3.500 0 0 1 7 0c0 4-7 7-7 11h8"/>',
   time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
   alerts:'<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>',
+  fireworks:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.800 2.800M15.600 15.600l2.800 2.800M18.400 5.600l-2.800 2.800M8.400 15.600l-2.800 2.800"/>',
   more:'<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>'
 };
 const TABS=Object.keys(ICON);
@@ -35,9 +36,16 @@ const VIEW={
       +`<div class="lab"><span>${esc(W.sound)}</span></div>`+pick('al-s',list.map(([v,n])=>[v,n||esc(W.off)]),a.s,'chips')
       +slider('vol',W.volume,S.vol,5,S.vol+'%');
   },
+  fireworks(){
+    const s=season(),y=String(s.year);
+    return `<button class="b big" data-do="test"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.fireworks}</svg>${esc(W.test)}</button>`
+      +(s.past?'':row(W.untilny,'',button('party',W.start,'d')))
+      +row(W.year,'',pick('year',[['one',y],['two',`<span class="two">${y.slice(0,2)}<br>${y.slice(2)}</span>`]],S.year))
+      +toggle('auto',W.byitself,W.byitselfsub,S.party)+toggle('booms',W.sound,'',S.booms)
+      +(S.booms?slider('vol',W.volume,S.vol,5,S.vol+'%'):'');
+  },
   more:()=>(fresh?row(W.newver,'',button('update',W.update)):'')
     +(canInstall?row(W.install,'',button('install',W.install)):'')
-    +row(W.newyear,'',`<span class="pm">${button('preview',W.preview,'d')}${button('party',W.start)}</span>`)
     +toggle('night',W.quiet,W.quietsub,S.night)
     +(S.night?`<div class="row"><span></span><span class="own"><input type="time" value="${S.from}" data-do="from" aria-label="${esc(W.quiet)} 1"> – <input type="time" value="${S.to}" data-do="to" aria-label="${esc(W.quiet)} 2"></span></div>`:'')
     +row(W.fade,'',pick('fade',[['300',esc(W.quick)],['600',esc(W.normal)],['1200',esc(W.slow)]],S.fade))
@@ -49,8 +57,9 @@ const VIEW={
 const body=$('tab');
 function render(){
   const all=()=>[...body.querySelectorAll('button,input')], at=all().indexOf(document.activeElement);
+  const s=season();if(tab==='fireworks'&&!s)tab='colour';
   body.innerHTML=VIEW[tab]();
-  $('nav').innerHTML=TABS.map(t=>`<button role="tab" data-v="${t}" aria-selected="${t===tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg><span>${esc(W[t])}</span></button>`).join('');
+  $('nav').innerHTML=TABS.filter(t=>s||t!=='fireworks').map(t=>`<button role="tab" data-v="${t}" aria-selected="${t===tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg><span>${t==='fireworks'?s.year:esc(W[t])}</span></button>`).join('');
   if(at>=0)all()[at]?.focus({preventScroll:true});
   marking=!$('sheet').hidden&&tab==='colour'?part:'';
 }
@@ -64,17 +73,17 @@ const DO={
   'al-s'(v){S.al[moment].s=v;tryOut(v)},
   ownadd(){S.own.push('12:00')}, owndel(v,e){S.own.splice(+e.dataset.i,1)},
   zones(){openZones();return false}, update(){applyUpdate();return false}, install(){install();return false},
-  preview(){closeSettings();startParty('preview');return false}, party(){closeSettings();startParty('button');return false},
+  year(v){S.year=v}, test(){closeSettings();startParty('test');return false}, party(){closeSettings();startParty('button');return false},
   reset(){S=defaults();moment='m';part='sec';shown=null;kick()}
 };
 const flashTry=(n,fast)=>flash(n,fast);
 body.onclick=e=>{const b=e.target.closest('button[data-do]');if(b&&DO[b.dataset.do]&&DO[b.dataset.do](b.dataset.v,b)!==false)changed()};
-const SWITCH={full:()=>full(),fit:v=>S.fit=v?'fill':'fit',land:v=>S.land=v?'line':'rows',turn:v=>S.turn=v?'side':'auto',night:v=>S.night=v,awake:v=>S.awake=v,shift:v=>S.shift=v};
+const SWITCH={auto:v=>S.party=v,booms:v=>{S.booms=v;if(v)prepareBooms()},full:()=>full(),fit:v=>S.fit=v?'fill':'fit',land:v=>S.land=v?'line':'rows',turn:v=>S.turn=v?'side':'auto',night:v=>S.night=v,awake:v=>S.awake=v,shift:v=>S.shift=v};
 body.onchange=e=>{
   const t=e.target,d=t.dataset.do;
   if(SWITCH[d])SWITCH[d](t.checked);
   else if(t.type==='time'){if(!t.value)return;if(d==='owntime')S.own[+t.dataset.i]=t.value;else S[d]=t.value;save();redraw();return}
-  else if(d==='vol'){play('beep',audio().currentTime+.01);return}
+  else if(d==='vol'){if(tab==='fireworks')boom(1.2,.5);else play('beep',audio().currentTime+.01);return}
   else return;
   changed();
 };
@@ -94,7 +103,7 @@ function tune(d){S.off=Math.max(-60000,Math.min(60000,S.off+d));booked=0;$('tune
 body.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-tune]');if(!b)return;const d=+b.dataset.tune;tune(d);clearTimeout(hold);hold=setTimeout(function go(){tune(d);hold=setTimeout(go,70)},450)});
 for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,()=>clearTimeout(hold));
 body.addEventListener('keydown',e=>{const b=e.target.closest('[data-tune]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tune(+b.dataset.tune)}});
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.v;body.scrollTop=0;render();redraw()}};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.v;body.scrollTop=0;if(tab==='fireworks')prepareBooms();render();redraw()}};
 
 /* time zone list */
 function openZones(){$('zones').hidden=false;$('zq').value='';drawZones();const c=$('zl').querySelector('[aria-pressed=true]');if(c)c.scrollIntoView({block:'center'});$('zx').focus({preventScroll:true})}
@@ -125,10 +134,10 @@ for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventLi
 /* the round buttons and opening settings */
 let idle;
 function wake(ms=2500){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if($('sheet').hidden)document.body.classList.add('idle')},ms)}
-function openSettings(){if(party)endParty();document.body.classList.add('set');$('sheet').hidden=$('x').hidden=false;$('bar').hidden=true;render();redraw();$('x').focus({preventScroll:true})}
+function openSettings(){if(party)endParty(false);document.body.classList.add('set');$('sheet').hidden=$('x').hidden=false;$('bar').hidden=true;render();redraw();$('x').focus({preventScroll:true})}
 function closeSettings(){document.body.classList.remove('set');$('sheet').hidden=$('x').hidden=true;$('bar').hidden=false;marking='';redraw();wake()}
 $('open').onclick=openSettings;$('x').onclick=closeSettings;$('fsB').onclick=full;
-$('party').onclick=()=>party?endParty():startParty('button');
+$('party').onclick=()=>{if(party){endParty();return}tab='fireworks';prepareBooms();openSettings()};
 /* tap the numbers themselves to colour them */
 face.addEventListener('click',e=>{
   if($('sheet').hidden)return;
@@ -144,8 +153,8 @@ addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
 addEventListener('pointerdown',e=>{
   if(party&&party.kind!=='button'&&e.target.closest('#face')){endParty();return}
   if(e.pointerType!=='mouse'&&e.target.closest('#face')&&!document.body.classList.contains('idle'))document.body.classList.add('idle');else wake();
-  awake();if(wantsSound())audio();   // phones only allow sound after a touch
+  awake();if(wantsSound()||!$('party').hidden)audio();   // phones only allow sound after a touch
 });
-for(const [id,w] of [['open','settings'],['x','close'],['fsB','full'],['party','newyear'],['zx','close']])$(id).setAttribute('aria-label',W[w]);
+for(const [id,w] of [['open','settings'],['x','close'],['fsB','full'],['zx','close']])$(id).setAttribute('aria-label',W[w]);
 $('zx').textContent=W.close;$('zq').placeholder=W.search;$('zq').setAttribute('aria-label',W.search);
 

@@ -7,25 +7,27 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 #face{position:fixed;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
-#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#sky{position:fixed;left:0;top:0;transform-origin:0 0;pointer-events:none}
 #safe{position:fixed;inset:0;visibility:hidden;pointer-events:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;will-change:opacity}
 /* round buttons, clear of the camera and round corners */
 #bar{position:fixed;z-index:3;top:calc(16px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;pointer-events:none;transition:opacity .25s,visibility .25s}
-@media (max-height:330px){#bar{flex-direction:row-reverse}}
+@media (max-height:350px){#bar{flex-direction:row-reverse}}
 body.idle #bar{opacity:0;visibility:hidden}
 body.idle{cursor:none}
 .pill{pointer-events:auto;width:48px;height:48px;padding:0 12px;flex:none;border-radius:24px;background:#1f1f1f;color:#fff;box-shadow:0 0 0 5px #000}
 .pill svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill.year{height:auto;padding:13px 0;font-size:19px;font-weight:750;line-height:20px}.pill.year i{display:block;font-style:normal}.pill.year i:nth-child(n+3){color:#ffc46b}
+@media (max-height:350px){.pill.year{display:flex;align-items:center;width:auto;padding:0 15px}}
 .pill.on{background:#fff;color:#000}
 #x{position:fixed;z-index:6;top:calc(16px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));padding:0;font-size:20px}
 /* settings: the clock shrinks into the free part of the screen, nothing covers it */
 body.set #face{height:37%}
 #sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;height:63%;display:flex;flex-direction:column;background:#000}
 #tab{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:560px;margin:0 auto;padding:12px max(24px,env(safe-area-inset-right)) 10px max(24px,env(safe-area-inset-left))}
-#nav{display:flex;flex:none;width:calc(100% - 32px);max-width:480px;margin:0 auto calc(20px + env(safe-area-inset-bottom));padding:6px;background:var(--well);border-radius:29px}
-#nav button{flex:1;min-width:0;min-height:54px;padding:0 2px;border-radius:23px;color:#c4c4c4;font-size:12px;font-weight:600}
+#nav{display:flex;flex:none;width:calc(100% - 24px);max-width:480px;margin:0 auto calc(20px + env(safe-area-inset-bottom));padding:6px;background:var(--well);border-radius:29px}
+#nav button{flex:1;min-width:0;min-height:54px;padding:0 1px;border-radius:23px;color:#c4c4c4;font-size:12px;font-weight:600}
 #nav button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #nav svg{display:block;width:23px;height:23px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #nav [aria-selected=true]{background:#fff;color:#000}
@@ -57,6 +59,9 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .chips button{background:var(--well);border-radius:14px;min-height:42px;padding:0 2px;font-size:13px;font-weight:600;color:#d0d0d0}
 .chips [aria-checked=true]{background:#fff;color:#000}
 .gap{height:8px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:29px;font-size:18px;margin:4px 0 8px}
+.big svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.two{line-height:1}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:5px 0;border-bottom:1px solid var(--line);font-weight:600}
 .row{flex-wrap:wrap;row-gap:2px}.row>span:first-child{flex:1 1 92px;min-width:0}
 .row small{display:block;font-weight:450;color:#a8a8a8;font-size:14px;line-height:1.3}

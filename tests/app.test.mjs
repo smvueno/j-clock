@@ -210,10 +210,28 @@ test('New Year: counts down, shows the year, goes back to the clock', async () =
   assert.equal(await rows(), 'clock');
   await p.clock.runFor(53000); // it starts by itself in the last ten seconds
   assert.match(await rows(), /^[4-9]$/);
+  await p.evaluate('sky.still=true'); // no need to draw every frame here
   await p.clock.runFor(9000);
-  assert.equal(await rows(), '20 27');
-  await p.clock.runFor(70000);
+  assert.equal(await rows(), '2027');
+  await p.clock.runFor(75000);
   assert.equal(await rows(), 'clock');
+  const year = (iso) => p.evaluate((s) => { const r = Date.now; Date.now = () => s; partyButton(); const b = $('party'), t = b.hidden ? '' : b.textContent; Date.now = r; partyButton(); return t; }, Date.parse(iso));
+  assert.equal(await year('2026-12-24T23:59:00Z'), '', 'hidden until 7 days before');
+  assert.equal(await year('2026-12-25T00:01:00Z'), '2027');
+  assert.equal(await year('2027-01-01T23:59:00Z'), '2027', 'still there on 1 January');
+  assert.equal(await year('2027-01-02T00:01:00Z'), '');
+  assert.equal(await year('2027-12-28T12:00:00Z'), '2028', 'the next year by itself');
+  await p.evaluate('wake()');
+  await p.click('#party'); // the button opens the fireworks page
+  await p.click('[data-do=year][data-v=two]');
+  await p.click('[data-do=test]');
+  await p.evaluate('sky.still=true');
+  await p.clock.runFor(14000);
+  assert.equal(await rows(), '20 27');
+  assert.ok(await p.evaluate('sky&&sky.points>5000'), 'the fireworks are drawn');
+  await p.mouse.click(200, 300); // a tap goes back to the page
+  assert.equal(await rows(), 'clock');
+  assert.equal(await p.locator('[data-do=test]').isVisible(), true);
   assert.equal(await p.evaluate("newYearAfter(Date.parse('2026-07-01T10:00:00Z')/1000).at"), sec('2027-01-01T00:00:00Z'));
   assert.deepEqual(p.errors, []);
 });
@@ -241,10 +259,10 @@ test('every language fits a small phone, on every tab', async () => {
   const codes = await p.evaluate("Object.keys(WORDS).filter(k=>k!=='keys')");
   const bad = [];
   for (const locale of codes) {
-    const q = await open({ locale });
+    const q = await open({ locale, at: '2026-12-28T12:00:00Z' });
     assert.equal(await q.evaluate('LANG'), locale);
     await q.evaluate("openSettings();S.night=true;S.own=['12:00']");
-    for (const t of ['colour', 'font', 'time', 'alerts', 'more']) {
+    for (const t of ['colour', 'font', 'time', 'alerts', 'fireworks', 'more']) {
       const wide = await q.evaluate((t) => {
         tab = t; moment = 'own'; render();
         const box = body.getBoundingClientRect();

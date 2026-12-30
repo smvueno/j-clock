@@ -42,9 +42,9 @@ function book(){
   const now=Date.now()+S.off, next=Math.floor(now/1000)+1, wait=next*1000-now;
   if(next===booked||wait>650)return;
   booked=next;
-  const v=party?partyBuzz(next):alertsAt(next).v, s=party?partySound(next):soundAt(next);
+  const v=party?partyBuzz(next):alertsAt(next).v, s=party?'':soundAt(next);
   if(v!=='off')setTimeout(()=>buzz(v),Math.max(0,wait-25));
-  if(s!=='off'&&ac&&ac.state==='running'){const t=audioTime(performance.now()+wait);if(t>ac.currentTime-.03)for(const x of [].concat(s))play(x,Math.max(t,ac.currentTime))}
+  if(s!=='off'&&ac&&ac.state==='running'){const t=Math.max(audioTime(performance.now()+wait),ac.currentTime-.03);if(t>ac.currentTime-.03){const at=Math.max(t,ac.currentTime);party?partyPlay(next,at):play(s,at)}}
 }
 setInterval(book,100);
 const wantsSound=()=>MOMENTS.some(m=>S.al[m].s!=='off');
