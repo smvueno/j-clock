@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- J-CLOCK 1.1.0. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
+<!-- J-CLOCK 1.2.0. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -17,187 +17,474 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--ink:#fff;--soft:#a6a6a6;--line:#2c2c2c;--well:#1a1a1a}
+:root{--well:#1c1c1c;--line:#262626;--soft:#b5b5b5}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;color:#fff;overflow:hidden;overscroll-behavior:none;
-  font:500 17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+  font:500 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid #fff;outline-offset:3px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-#face{position:fixed;inset:0;width:100%;height:100%;fill:var(--ink);user-select:none;-webkit-user-select:none}
+#face{position:fixed;inset:0;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #safe{position:fixed;inset:0;visibility:hidden;pointer-events:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9;will-change:opacity}
-#bar{position:fixed;z-index:3;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;pointer-events:none;
-  transition:opacity .25s,visibility .25s}
+/* round buttons, clear of the camera and round corners */
+#bar{position:fixed;z-index:3;top:calc(16px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:8px;pointer-events:none;transition:opacity .25s,visibility .25s}
+@media (max-height:330px){#bar{flex-direction:row-reverse}}
 body.idle #bar{opacity:0;visibility:hidden}
 body.idle{cursor:none}
-.pill{pointer-events:auto;min-width:48px;height:48px;padding:0 12px;flex:none;border-radius:24px;background:#fff;color:#000;font-weight:650;box-shadow:0 0 0 5px #000}
-.pill.dark{background:#1f1f1f;color:#fff}.pill svg{display:block;width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#scrim{position:fixed;inset:0;z-index:4}
-/* the clock shrinks into the free part of the screen while settings are open */
-body.set #face{height:46%}
-#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;height:54%;overflow-y:auto;overscroll-behavior:contain;background:#000;border-top:1px solid var(--line);
-  padding:0 max(22px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left))}
+.pill{pointer-events:auto;width:48px;height:48px;padding:0 12px;flex:none;border-radius:24px;background:#1f1f1f;color:#fff;box-shadow:0 0 0 5px #000}
+.pill svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill.on{background:#fff;color:#000}
+#x{position:fixed;z-index:6;top:calc(16px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));padding:0;font-size:20px}
+/* settings: the clock shrinks into the free part of the screen, nothing covers it */
+body.set #face{height:37%}
+#sheet{position:fixed;z-index:5;left:0;right:0;bottom:0;height:63%;display:flex;flex-direction:column;background:#000}
+#tab{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:560px;margin:0 auto;padding:12px max(24px,env(safe-area-inset-right)) 10px max(24px,env(safe-area-inset-left))}
+#nav{display:flex;flex:none;width:calc(100% - 32px);max-width:480px;margin:0 auto calc(20px + env(safe-area-inset-bottom));padding:6px;background:var(--well);border-radius:29px}
+#nav button{flex:1;min-width:0;min-height:54px;padding:0 2px;border-radius:23px;color:#c4c4c4;font-size:12px;font-weight:600}
+#nav button span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nav svg{display:block;width:23px;height:23px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#nav [aria-selected=true]{background:#fff;color:#000}
 @media (orientation:landscape){
-  :root{--side:clamp(330px,42vw,440px)}
+  :root{--side:clamp(330px,46vw,460px)}
   body.set #face{height:100%;width:calc(100% - var(--side))}
-  #sheet{height:100%;top:0;left:auto;width:var(--side);border:0;border-left:1px solid var(--line);padding-left:22px;padding-top:env(safe-area-inset-top)}
+  #sheet{height:100%;top:0;left:auto;width:var(--side);border-left:1px solid var(--line);padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right)}
+  #x{right:calc(var(--side) + 14px)}
+  #nav{margin-bottom:calc(12px + env(safe-area-inset-bottom))}
 }
-#sheet header{position:sticky;top:0;z-index:1;background:#000;display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px}
-h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
-#done,.txt.main{width:112px;height:48px;padding:0 24px;border-radius:24px;background:#fff;color:#000;font-weight:650}
-#fonts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
-#fonts button{padding:14px 4px 10px;border-radius:14px;background:var(--well);color:var(--soft);font-size:14px}
-#fonts svg{display:block;height:44px;width:80%;margin:0 auto 8px;fill:#fff}
-#fonts [aria-checked=true]{background:#fff;color:#000}
-#fonts [aria-checked=true] svg{fill:#000}
-.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:10px 0;border-top:1px solid var(--line)}
-.row small{display:block;color:var(--soft);font-size:14px;font-weight:400;line-height:1.35}
-.seg{display:flex;background:var(--well);border-radius:14px;padding:3px;flex:none}
-.seg button{min-height:42px;padding:0 13px;border-radius:11px;color:var(--soft);font-size:15px}
-.seg [aria-checked=true]{background:#fff;color:#000;font-weight:650}
-.lr{display:flex;justify-content:space-between}.lr output{color:var(--soft);font-variant-numeric:tabular-nums}
-.stack{flex-direction:column;align-items:stretch;gap:10px;padding:14px 0}
-.stack .seg button{flex:1;padding:0 4px}
-.sw{appearance:none;-webkit-appearance:none;flex:none;width:58px;height:34px;border-radius:17px;background:#000;border:2px solid #777;position:relative;cursor:pointer}
-.sw::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#777;transition:transform .15s}
-.sw:checked{background:#fff;border-color:#fff}.sw:checked::after{background:#000;transform:translateX(24px)}
-input[type=range]{width:100%;height:32px;accent-color:#fff}
-#updRow,#insRow{border-top:0;margin-bottom:8px}
-select{appearance:none;-webkit-appearance:none;width:100%;min-height:48px;padding:0 44px 0 16px;border:0;border-radius:14px;color:#fff;color-scheme:dark;font:inherit;font-weight:600;
-  background:var(--well) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 14px center/20px no-repeat}
-.step{display:flex;align-items:center;gap:4px;flex:none}
-.step button,.txt:not(.main){min-width:46px;min-height:44px;padding:0 14px;border-radius:13px;background:var(--well);font-weight:600}
-.step output{min-width:66px;text-align:center;font-variant-numeric:tabular-nums}
-#how{border-top:1px solid var(--line);padding:16px 0}
-#how ol{padding-left:22px;margin-top:6px;color:#d6d6d6}#how li{padding:3px 0}
-footer a{color:#d6d6d6}
-.update.pill svg{stroke:#000}
-footer{gap:14px;border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:14px}
+.seg{display:flex;background:var(--well);border-radius:14px;padding:3px}
+.seg button{flex:1;min-height:42px;padding:0 11px;border-radius:11px;color:var(--soft);font-size:15px;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px}
+.seg.five{flex-wrap:wrap}.seg.five button{flex:1 1 auto;padding:0 5px;font-size:13px}
+.seg [aria-checked=true]{background:#fff;color:#000}
+.dot{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px #0006;flex:none}
+.pre{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:14px}
+.pre button{font-size:12px;font-weight:600;color:#c4c4c4;padding:4px 0;border-radius:12px}
+.pre i{display:block;width:min(46px,100% - 6px);aspect-ratio:1;border-radius:50%;margin:0 auto 6px;border:3px solid #000}
+.pre [aria-pressed=true]{color:#fff}.pre [aria-pressed=true] i{outline:3px solid #fff}
+.lab{display:flex;justify-content:space-between;gap:12px;margin:13px 0 8px;font-weight:600}.lab output{color:#c4c4c4;font-weight:500;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:34px;border-radius:17px;background:var(--well);display:block;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:var(--c,#fff);border:4px solid #fff;box-shadow:0 0 0 2px #000,0 2px 8px #000}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--c,#fff);border:4px solid #fff;box-shadow:0 0 0 2px #000}
+.fonts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fonts button{background:var(--well);border-radius:14px;padding:10px 0 7px;font-size:13px;font-weight:600;color:#c4c4c4}
+.fonts svg{height:30px;display:block;margin:0 auto 5px;fill:#fff}
+.fonts [aria-checked=true]{background:#fff;color:#000}.fonts [aria-checked=true] svg{fill:#000}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.chips button{background:var(--well);border-radius:14px;min-height:42px;padding:0 2px;font-size:13px;font-weight:600;color:#d0d0d0}
+.chips [aria-checked=true]{background:#fff;color:#000}
+.gap{height:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:5px 0;border-bottom:1px solid var(--line);font-weight:600}
+.row{flex-wrap:wrap;row-gap:2px}.row>span:first-child{flex:1 1 92px;min-width:0}
+.row small{display:block;font-weight:450;color:#a8a8a8;font-size:14px;line-height:1.3}
+.row .seg{flex:none}
+.sw{appearance:none;-webkit-appearance:none;width:58px;height:34px;border-radius:17px;border:2px solid #777;position:relative;flex:none;cursor:pointer}
+.sw::after{content:"";position:absolute;inset-inline-start:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#777}
+.sw:checked{background:#fff;border-color:#fff}.sw:checked::after{background:#000;inset-inline-start:28px}
+.b{min-height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#000;font-weight:700;flex:none;max-width:100%}
+.b.d{background:#1f1f1f;color:#fff}.b em{font-style:normal;font-weight:500;color:#c0c0c0;padding-inline-start:6px}
+.pm{display:flex;gap:8px;flex:none}[data-tune]{font-size:20px;user-select:none;-webkit-user-select:none;touch-action:none}
+.own{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:500}div.own{padding:12px 0 6px}
+.own span{display:flex;background:var(--well);border-radius:14px}.own span button{width:38px;color:var(--soft)}
+input[type=time]{background:var(--well);border:0;border-radius:14px;min-height:44px;padding:0 10px;font-weight:650;color-scheme:dark;font-variant-numeric:tabular-nums}
+input[type=time]::-webkit-calendar-picker-indicator{display:none}
+footer{padding:18px 0 8px;color:#a8a8a8;font-size:14px}footer a{color:#dcdcdc}
+#zones{position:fixed;inset:0;z-index:12;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#zones header{display:flex;gap:10px;padding:16px 20px 12px;width:100%;max-width:600px;margin:auto;flex:none}
+#zq{flex:1;min-width:0;height:48px;border:0;border-radius:24px;background:var(--well);padding:0 20px;color-scheme:dark}
+#zl{flex:1;overflow:auto;width:100%;max-width:600px;margin:auto;padding:0 20px 40px}#zl p{padding:20px 2px;color:#c4c4c4}
+#zl h3{position:sticky;top:0;background:#000;padding:12px 2px 7px;font-size:15px;color:#ffc46b;direction:ltr;text-align:start}
+#zl button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border-radius:14px;text-align:start;font-weight:600}
+#zl button span:last-child{color:var(--soft);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+#zl [aria-pressed=true]{background:#fff;color:#000}#zl [aria-pressed=true] span:last-child{color:#444}
+/* install card */
+#guide{position:fixed;inset:0;z-index:11;background:#000a;display:grid;place-items:center;padding:20px}
+.card{width:100%;max-width:360px;max-height:calc(100% - 20px);overflow:auto;background:#f4f4f4;color:#000;border-radius:26px;padding:18px}
+.card.low{align-self:end;margin-bottom:calc(62px + env(safe-area-inset-bottom));max-height:calc(100% - 80px)}
+.t{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:750;line-height:1.25;margin-bottom:12px}.t b{flex:1}
+.logo{width:52px;height:52px;border-radius:12px;background:#000;flex:none}.gx{width:40px;height:40px;border-radius:50%;background:#dedede;flex:none;font-size:16px}
+.st{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #d6d6d6;font-weight:500;line-height:1.3}.st b{font-weight:750}
+.st svg{width:40px;height:40px;padding:8px;border-radius:12px;background:#fff;color:#0a66ff;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card p{font-size:14px;color:#555;padding-top:10px;border-top:1px solid #d6d6d6}
+.go{display:block;text-align:center;padding:14px;border-radius:26px;background:#0a66ff;color:#fff;font-weight:700;text-decoration:none}
+.card :focus-visible{outline-color:#0a66ff}
+.arrow{position:fixed;width:38px;height:44px;fill:none;stroke-linecap:round;stroke-linejoin:round;bottom:calc(8px + env(safe-area-inset-bottom));animation:bob .7s ease-in-out infinite alternate}
+.arrow.left{left:calc(50% - min(26vw,112px) - 19px)}.arrow.right{right:18px}.arrow.mid{left:calc(50% - 19px)}
+.arrow.up{bottom:auto;top:10px;right:96px;rotate:180deg}
+@keyframes bob{to{translate:0 8px}}
+@media (prefers-reduced-motion:reduce){.arrow{animation:none}}
 </style>
 </head>
 <body>
-<svg id="face" role="img" aria-label="Clock"></svg>
+<svg id="face" role="img" aria-label="J-CLOCK"></svg>
+<canvas id="sky" hidden></canvas>
 <div id="safe"></div>
-<div id="bar"><button class="pill dark" id="open" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><button class="pill dark install" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg></button><button class="pill update" aria-label="Update J-CLOCK" hidden><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></svg></button><button class="pill dark" id="fsB" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
-<div id="scrim" hidden></div>
-<section id="sheet" role="dialog" aria-label="Settings" hidden>
-  <header><h2>Settings</h2><button id="done">Done</button></header>
-  <div id="how" hidden><b id="howT"></b><ol id="howL"></ol></div>
-  <div class="row" id="updRow" hidden><span>A new version is ready</span><button class="txt main update">Update</button></div>
-  <div class="row" id="insRow" hidden><span id="insT"></span><button class="txt main install">Install</button></div>
-  <div id="fonts" role="radiogroup" aria-label="Font"></div>
-  <div class="row stack"><label for="scale" class="lr">Scale<output id="scaleO"></output></label><input type="range" id="scale" min="25" max="100"></div>
-  <div class="row stack"><span>Number colour</span><div class="seg" data-k="color"></div></div>
-  <div class="row stack"><label for="bright">Brightness</label><input type="range" id="bright" min="15" max="100"></div>
-  <div class="row"><span>Number size</span><div class="seg" data-k="fit"></div></div>
-  <div class="row"><span>When sideways</span><div class="seg" data-k="land"></div></div>
-  <div class="row"><span>Direction<small>Sideways works even if your phone’s rotation is locked</small></span><div class="seg" data-k="turn"></div></div>
-  <div class="row"><span>Hours</span><div class="seg" data-k="hours"></div></div>
-  <div class="row stack"><label for="zone">Time zone<small id="zoneS"></small></label><select id="zone"></select></div>
-  <div class="row"><label for="flashOn">Flash on every new minute</label><input class="sw" type="checkbox" id="flashOn"></div>
-  <div class="row stack" id="fadeRow"><span>Flash fade</span><div class="seg" data-k="fade"></div><button class="txt" id="test">Test flash</button></div>
-  <div class="row"><label for="awake">Keep screen on<small id="awakeS"></small></label><input class="sw" type="checkbox" id="awake"></div>
-  <div class="row"><label for="shift">Protect the screen<small>Moves the numbers a few pixels, hidden inside the flash. Good if the clock runs all day.</small></label><input class="sw" type="checkbox" id="shift"></div>
-  <div class="row"><span>Fine-tune time<small>Seconds ahead or behind this device</small></span><div class="step"><button id="less" aria-label="0.1 seconds earlier">−</button><output id="off"></output><button id="more" aria-label="0.1 seconds later">+</button></div></div>
-  <div class="row" id="fsRow"><span>Full screen<small id="fsS" hidden></small></span><button class="txt" id="fs">Turn on</button></div>
-  <footer><span><span id="ver"></span><br>© 2026 <a href="https://smvueno.github.io/j-clock/">Jens Madsen</a>. Free to use, not free to sell.</span><button class="txt" id="reset">Reset</button></footer>
-</section>
+<div id="bar">
+  <button class="pill" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
+  <button class="pill" id="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></svg></button>
+  <button class="pill on" id="update" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/></svg></button>
+  <button class="pill party" id="party" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.800 2.800M15.600 15.600l2.800 2.800M18.400 5.600l-2.800 2.800M8.400 15.600l-2.800 2.800"/></svg></button>
+  <button class="pill" id="fsB" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
+<button class="pill" id="x" hidden>✕</button>
+<section id="sheet" hidden><div id="tab"></div><nav id="nav" role="tablist"></nav></section>
+<div id="zones" hidden><header><input id="zq" type="search" autocomplete="off"><button class="b d" id="zx"></button></header><div id="zl"></div></div>
+<div id="guide" hidden></div>
 <div id="flash"></div>
 <script>
 'use strict';
 // Digit outlines, 1000 units tall. w = the one fixed width every digit of that font gets.
 const FONTS=[{"id":"clear","name":"Clear","w":636,"d":["M31 714V288Q31 158 109 80Q187 3 317 3Q449 3 527 80Q605 158 605 288V714Q605 844 527 922Q449 1000 317 1000Q187 1000 109 922Q31 844 31 714ZM445 723V281Q445 217 410 180Q376 142 317 142Q261 142 226 180Q192 217 192 281V723Q192 786 226 823Q261 860 317 860Q376 860 410 823Q445 786 445 723Z","M328 17H461Q467 17 472 21Q477 26 477 33V968Q477 975 472 980Q467 985 461 985H333Q326 985 322 980Q317 975 317 968V184Q317 181 314 178Q311 176 308 177L183 212L177 213Q163 213 163 198L159 105Q159 91 170 86L307 21Q314 17 328 17Z","M242 846H589Q596 846 601 851Q606 856 606 863V968Q606 975 601 980Q596 985 589 985H51Q44 985 39 980Q35 975 35 968V862Q35 852 41 841Q192 658 320 490Q423 347 423 268Q423 212 391 178Q360 144 307 144Q256 144 224 177Q192 210 192 266V311Q192 318 187 323Q183 328 176 328H47Q40 328 35 323Q30 318 30 311V252Q36 141 113 73Q191 6 310 6Q393 6 455 39Q517 73 551 133Q585 192 585 267Q585 331 558 397Q531 463 476 539Q425 611 306 755Q282 783 238 838Q235 841 237 844Q238 846 242 846Z","M595 680Q595 769 566 835Q537 913 475 954Q414 996 320 996Q213 996 141 940Q69 884 51 790Q44 750 41 696Q41 679 58 679H185Q202 679 202 696Q205 734 210 762Q219 806 248 832Q277 858 320 858Q360 858 387 835Q415 813 426 773Q437 725 437 668Q437 599 423 556Q396 476 320 476Q297 476 272 490Q267 494 261 494Q254 494 249 488L185 416Q180 411 180 404Q180 397 184 393L387 163Q394 155 383 155H72Q65 155 60 150Q55 145 55 138V33Q55 26 60 21Q65 17 72 17H573Q580 17 584 21Q589 26 589 33V144Q589 156 582 163L400 380Q396 387 402 389Q461 397 503 432Q545 467 567 524Q595 592 595 680Z","M636 604V715Q636 722 631 727Q627 732 620 732H570Q563 732 563 739V968Q563 975 558 980Q553 985 546 985H419Q412 985 407 980Q402 975 402 968V739Q402 732 396 732H17Q10 732 5 727Q0 722 0 715V625Q0 617 4 604L230 29Q234 17 249 17H385Q405 17 398 36L185 580Q184 582 186 585Q188 588 191 588H396Q402 588 402 581V402Q402 396 407 391Q412 386 419 386H546Q553 386 558 391Q563 396 563 402V581Q563 588 570 588H620Q627 588 631 593Q636 598 636 604Z","M595 682Q595 755 581 805Q556 896 488 945Q419 994 317 994Q214 994 145 943Q75 892 53 797Q44 761 43 741V739Q43 725 59 725H188Q202 725 205 740L207 757L214 776Q225 815 252 835Q278 856 317 856Q358 856 386 832Q414 808 423 763Q433 733 433 683Q433 633 423 596Q414 555 386 534Q358 513 317 513Q279 513 251 530Q223 548 209 581Q205 595 191 595H58Q51 595 46 590Q41 585 41 578V33Q41 26 46 21Q51 17 58 17H553Q560 17 565 21Q570 26 570 33V138Q570 145 565 150Q560 155 553 155H209Q202 155 202 162V419Q202 423 205 424Q207 425 210 422Q238 398 275 386Q313 373 353 373Q434 373 491 413Q548 452 573 526Q595 591 595 682Z","M595 682Q595 747 577 808Q555 898 488 946Q421 994 319 994Q223 994 158 950Q93 906 67 823L64 815Q42 765 42 687L41 252Q41 140 116 73Q192 6 313 6Q429 6 503 73Q576 140 576 249V281Q576 288 571 293Q566 297 559 297H432Q425 297 420 293Q416 288 416 281V263Q416 212 387 179Q358 147 313 147Q265 147 234 179Q203 212 203 266V414Q203 418 205 419Q208 420 211 418Q263 369 340 369Q425 369 485 414Q544 459 569 538Q595 602 595 682ZM434 678Q434 621 417 575Q391 502 317 502Q243 502 216 577Q203 617 203 680Q203 734 214 773Q237 856 317 856Q398 856 421 770Q434 726 434 678Z","M159 965 426 163Q429 155 420 155H177Q170 155 170 162V217Q170 224 165 229Q160 234 154 234H55Q48 234 44 229Q39 224 39 217L40 33Q40 26 45 21Q50 17 57 17H581Q588 17 593 21Q598 26 598 33V144Q598 156 595 165L326 971Q322 985 308 985H172Q163 985 160 980Q156 975 159 965Z","M596 707Q596 783 568 842Q537 914 472 955Q408 996 318 996Q232 996 166 956Q100 916 66 842Q40 779 40 705Q40 628 69 560Q94 508 140 480Q147 476 141 470Q101 443 77 398Q47 343 47 267Q47 177 90 113Q123 59 183 30Q243 0 318 0Q394 0 453 29Q512 58 546 112Q591 181 591 267Q591 342 557 400Q534 441 494 469Q488 474 494 479Q539 506 564 557Q596 621 596 707ZM205 277Q205 325 224 360Q238 387 262 402Q286 416 318 416Q385 416 415 357Q432 324 432 275Q432 230 415 199Q402 172 377 155Q351 138 317 138Q285 138 260 154Q235 170 221 201Q205 234 205 277ZM434 694Q434 635 418 598Q387 531 318 531Q284 531 258 549Q232 567 220 599Q203 638 203 694Q203 748 220 786Q232 820 258 839Q284 858 318 858Q353 858 378 839Q404 820 418 786Q434 748 434 694Z","M571 187Q595 241 595 314V750Q595 862 520 929Q445 996 322 996Q206 996 133 929Q59 862 59 752V721Q59 714 64 709Q69 704 76 704H203Q210 704 215 709Q220 714 220 721V739Q220 790 249 822Q278 855 324 855Q372 855 403 822Q434 790 434 736V586Q434 582 432 581Q429 580 426 582Q376 632 296 632Q210 632 151 587Q91 542 66 463Q41 402 41 320Q41 249 58 194Q80 104 147 55Q214 7 317 7Q412 7 477 51Q542 95 568 178ZM434 321Q434 275 423 228Q412 188 385 167Q358 145 320 145Q238 145 214 231Q203 270 203 324Q203 385 219 426Q246 499 320 499Q357 499 382 480Q408 461 419 425Q434 380 434 321Z"]},{"id":"modern","name":"Modern","w":778,"d":["M389 999Q266 999 179 940Q93 881 46 770Q0 658 0 501Q0 344 46 232Q93 120 179 61Q266 1 389 1Q511 1 598 61Q685 121 731 232Q778 344 778 501Q778 658 732 770Q686 881 599 940Q512 999 389 999ZM389 834Q448 834 490 795Q531 756 553 681Q575 607 575 501Q575 394 553 319Q531 244 490 205Q448 166 389 166Q329 166 287 205Q246 244 224 319Q203 394 203 501Q203 607 224 681Q246 756 287 795Q329 834 389 834Z","M603 14V986H404V190H397L175 347V165L389 14Z","M50 986V842L394 520Q438 477 469 442Q499 407 515 373Q531 340 531 301Q531 257 511 226Q492 194 458 177Q424 160 380 160Q335 160 301 179Q268 197 249 231Q231 265 231 312H41Q41 218 84 148Q127 78 204 39Q281 1 382 1Q485 1 562 38Q639 75 681 140Q724 204 724 288Q724 342 703 395Q682 448 627 513Q573 579 473 670L326 815V822H737V986Z","M386 999Q280 999 198 963Q117 926 69 862Q22 797 21 713H221Q223 750 245 777Q267 804 304 819Q341 834 387 834Q435 834 471 817Q508 801 529 771Q550 741 550 701Q550 660 528 630Q506 599 465 582Q425 565 368 565H278V417H368Q416 417 452 400Q488 383 508 354Q529 325 529 286Q529 248 511 220Q493 192 462 176Q430 160 388 160Q345 160 310 176Q275 191 254 218Q232 246 231 284H40Q41 201 87 137Q133 73 212 37Q291 1 389 1Q489 1 564 38Q639 74 680 136Q722 198 722 274Q722 355 671 410Q621 465 540 480V488Q610 497 659 527Q707 558 732 606Q757 653 757 714Q757 796 709 861Q662 925 578 962Q494 999 386 999Z","M0 813V656L406 14H541V233H461L201 645V653H777V813ZM465 986V765L469 695V14H656V986Z","M383 999Q284 999 206 962Q128 925 82 861Q37 796 35 713H229Q231 751 252 780Q273 809 308 825Q342 841 383 841Q432 841 470 819Q507 797 529 758Q550 719 550 668Q550 616 528 576Q506 536 468 514Q430 492 380 492Q336 492 296 509Q256 526 234 555L55 524L102 14H690V179H267L242 424H247Q273 389 324 366Q375 344 438 344Q504 344 560 367Q615 391 656 433Q697 476 720 535Q743 593 743 663Q743 761 698 836Q653 912 571 955Q490 999 383 999Z","M401 999Q327 999 258 974Q189 949 135 894Q80 839 48 748Q16 656 16 523Q16 400 44 304Q71 207 123 140Q174 72 246 37Q319 1 408 1Q504 1 578 39Q651 76 697 140Q742 203 751 284H555Q543 232 504 202Q465 173 408 173Q344 173 300 211Q256 248 234 318Q212 387 212 483H218Q241 441 277 410Q314 379 362 363Q409 347 462 347Q548 347 616 388Q683 428 722 499Q761 570 761 661Q761 759 716 836Q670 912 589 955Q508 999 401 999ZM400 841Q448 841 486 818Q523 795 546 755Q568 716 568 666Q568 617 546 578Q525 539 487 516Q449 493 401 493Q365 493 334 507Q304 520 281 544Q257 568 245 600Q232 631 232 667Q232 714 254 754Q275 793 313 817Q351 841 400 841Z","M116 986 520 185V179H50V14H728V181L323 986Z","M388 999Q279 999 195 963Q111 927 63 865Q15 803 15 725Q15 664 43 613Q71 562 118 528Q165 494 225 484V478Q147 462 99 402Q51 342 51 262Q51 187 94 128Q138 69 214 35Q290 1 388 1Q485 1 562 35Q639 69 683 128Q727 187 727 262Q727 342 678 402Q629 462 553 478V484Q611 494 658 528Q706 562 734 613Q762 664 762 725Q762 803 714 865Q666 927 581 963Q497 999 388 999ZM388 851Q438 851 476 833Q513 816 534 783Q554 751 554 709Q554 666 533 633Q511 600 474 581Q436 562 388 562Q340 562 302 581Q265 600 243 633Q222 666 222 709Q222 751 242 783Q263 815 301 833Q339 851 388 851ZM388 416Q430 416 462 399Q494 382 513 352Q532 322 532 284Q532 244 513 215Q495 186 463 170Q431 153 388 153Q346 153 314 170Q281 186 263 215Q245 244 245 284Q245 322 263 352Q281 382 314 399Q346 416 388 416Z","M370 1000Q274 1000 200 962Q126 924 81 860Q36 795 26 715H223Q235 767 273 798Q312 829 370 829Q433 829 477 790Q521 752 544 682Q566 612 566 516H560Q538 558 501 589Q464 619 417 636Q370 653 316 653Q230 653 162 612Q94 572 55 501Q16 430 16 338Q16 240 62 163Q108 87 189 43Q271 -1 378 0Q452 0 520 25Q589 50 643 105Q697 160 729 252Q761 343 761 477Q761 600 734 697Q706 793 655 861Q604 929 531 964Q459 1000 370 1000ZM377 507Q413 507 444 493Q475 479 497 455Q520 431 533 400Q546 368 546 332Q546 285 524 246Q503 207 465 183Q427 159 378 159Q330 159 292 182Q254 205 232 245Q210 284 210 333Q210 382 232 421Q254 460 291 483Q329 507 377 507Z"]},{"id":"round","name":"Round","w":772,"d":["M386 1000Q210 1000 117 869Q24 737 24 497Q24 336 66 225Q108 114 188 57Q269 0 386 0Q563 0 655 127Q748 254 748 497Q748 657 706 770Q664 882 584 941Q504 1000 386 1000ZM386 827Q466 827 504 748Q543 669 543 497Q543 325 504 249Q466 173 386 173Q306 173 268 249Q229 325 229 497Q229 669 268 748Q306 827 386 827Z","M149 985Q105 985 82 961Q59 938 59 897Q59 854 82 832Q105 810 149 810H288V190H389L188 312Q156 331 129 327Q103 323 83 304Q64 285 58 258Q52 231 63 204Q74 177 104 158L295 43Q324 25 354 14Q383 3 412 3Q453 3 477 24Q501 45 501 89V810H627Q669 810 693 832Q716 854 716 897Q716 939 693 962Q669 985 627 985Z","M155 985Q104 985 80 961Q56 937 56 890Q56 860 71 834Q86 807 112 780L371 508Q429 446 454 398Q480 349 480 301Q480 241 440 209Q401 177 327 177Q287 177 245 189Q203 201 158 227Q127 243 102 239Q77 234 59 215Q41 197 35 171Q30 144 41 118Q52 92 82 74Q143 37 214 19Q286 0 356 0Q464 0 539 32Q613 65 652 127Q690 188 690 278Q690 336 672 391Q654 446 616 501Q579 557 517 620L276 865V810H649Q693 810 715 832Q738 854 738 897Q738 939 715 962Q693 985 649 985Z","M372 1000Q299 1000 224 983Q149 966 94 934Q58 915 45 888Q32 861 36 835Q39 809 57 789Q75 769 103 763Q131 758 166 774Q219 801 268 812Q316 823 364 823Q419 823 456 808Q493 794 512 766Q532 739 532 697Q532 640 492 611Q452 582 375 582H294Q248 582 224 559Q200 536 200 497Q200 455 224 433Q248 410 294 410H354Q401 410 433 395Q466 381 484 355Q503 329 503 290Q503 235 465 206Q427 177 356 177Q312 177 269 188Q226 198 177 224Q147 239 120 234Q94 228 77 209Q60 190 55 164Q50 139 62 113Q74 87 105 70Q164 36 234 18Q303 0 375 0Q479 0 554 32Q628 63 668 122Q708 180 708 263Q708 319 686 366Q664 413 624 445Q585 477 529 491V473Q627 490 682 554Q737 619 737 717Q737 803 693 867Q649 931 567 966Q485 1000 372 1000Z","M525 997Q476 997 448 970Q420 942 420 890V812H111Q61 812 30 789Q0 766 0 719Q0 692 12 663Q25 634 56 591L413 73Q436 39 465 21Q494 3 531 3Q575 3 602 30Q629 56 629 110V644H680Q725 644 748 665Q772 686 772 728Q772 768 749 790Q726 812 680 812H629V890Q629 942 602 970Q575 997 525 997ZM420 644V265H459L166 696V644Z","M369 1000Q299 1000 225 982Q150 964 88 928Q57 911 45 884Q33 858 38 831Q43 803 60 783Q77 763 104 758Q131 752 164 770Q212 795 262 809Q313 823 365 823Q417 823 454 805Q491 787 511 755Q530 724 530 681Q530 615 488 575Q446 535 374 535Q339 535 302 547Q266 558 227 587Q214 598 192 608Q170 618 145 618Q102 618 82 598Q61 578 61 539V107Q61 62 85 39Q109 15 153 15H595Q640 15 663 38Q687 61 687 103Q687 144 663 167Q640 190 595 190H266V453H214Q248 410 304 387Q361 363 428 363Q520 363 589 402Q658 442 696 512Q735 582 735 674Q735 770 691 844Q647 917 564 959Q482 1000 369 1000Z","M416 1000Q292 1000 206 942Q119 884 74 776Q28 667 28 513Q28 391 58 296Q87 201 142 135Q197 69 278 34Q358 0 459 0Q518 0 578 17Q639 33 691 66Q719 80 729 105Q739 131 735 157Q731 183 715 203Q698 223 673 229Q647 235 614 220Q572 197 532 187Q493 177 456 177Q383 177 332 210Q281 243 256 309Q230 376 230 473V563H211Q224 497 257 450Q291 404 343 380Q395 355 459 355Q541 355 605 395Q669 436 706 507Q743 578 743 669Q743 765 702 840Q661 915 587 957Q514 1000 416 1000ZM405 834Q448 834 480 814Q512 795 530 759Q547 724 547 677Q547 630 530 595Q512 560 480 540Q448 520 405 520Q362 520 330 540Q298 560 280 595Q262 630 262 677Q262 724 280 759Q298 795 330 814Q362 834 405 834Z","M215 997Q175 997 150 979Q125 960 121 930Q117 900 138 862L535 125V191H120Q74 191 51 169Q28 146 28 103Q28 61 51 38Q74 15 120 15H644Q688 15 716 39Q744 62 744 105Q744 142 734 169Q724 197 707 228L336 928Q316 964 287 981Q259 997 215 997Z","M386 1000Q270 1000 188 967Q105 934 61 871Q17 809 17 721Q17 652 45 598Q74 545 123 512Q173 479 235 470V506Q148 487 95 422Q42 356 42 264Q42 182 84 122Q126 63 204 32Q281 0 386 0Q492 0 569 32Q646 63 688 122Q731 182 731 264Q731 326 707 377Q683 428 640 461Q596 494 540 503V470Q635 484 695 552Q754 619 754 721Q754 809 710 871Q666 934 584 967Q501 1000 386 1000ZM386 836Q471 836 515 803Q559 770 559 706Q559 641 515 609Q471 576 386 576Q301 576 257 609Q213 641 213 706Q213 770 257 803Q301 836 386 836ZM386 413Q433 413 466 398Q500 382 517 354Q534 325 534 287Q534 230 495 197Q456 164 386 164Q316 164 277 197Q239 230 239 287Q239 345 277 379Q316 413 386 413Z","M313 1000Q254 1000 193 983Q133 967 80 934Q53 920 43 895Q32 869 36 843Q41 817 57 797Q74 777 99 771Q124 765 157 780Q200 803 239 813Q279 823 316 823Q389 823 439 790Q490 757 516 690Q541 623 541 527V437H561Q550 502 515 549Q481 596 428 620Q376 645 313 645Q232 645 167 605Q102 564 65 492Q28 421 28 331Q28 235 69 160Q111 85 185 43Q259 0 356 0Q481 0 567 57Q653 114 698 224Q743 333 743 487Q743 609 714 704Q684 799 629 865Q574 931 494 966Q413 1000 313 1000ZM368 479Q411 479 443 459Q475 439 493 403Q511 367 511 322Q511 275 493 239Q475 204 443 184Q411 165 368 165Q325 165 294 184Q262 204 243 239Q225 275 225 322Q225 367 243 403Q262 439 294 459Q325 479 368 479Z"]},{"id":"tall","name":"Tall","w":517,"d":["M26 756V244Q26 128 86 64Q146 0 258 0Q371 0 431 64Q490 128 490 244V756Q490 872 431 936Q371 1000 258 1000Q146 1000 86 936Q26 872 26 756ZM338 765V235Q338 139 258 139Q179 139 179 235V765Q179 861 258 861Q338 861 338 765Z","M262 244H102V136Q167 136 207 125Q247 114 270 88Q294 62 312 14H415V986H262Z","M31 881Q31 776 64 702Q97 628 183 538Q268 447 301 383Q333 319 333 250Q333 188 313 163Q293 139 254 139Q175 139 175 235V339H31V244Q31 126 89 63Q147 0 258 0Q369 0 428 63Q486 126 486 244Q486 333 444 418Q401 503 297 612Q229 685 206 730Q182 775 182 826V847H472V986H31Z","M31 758V679H175V765Q175 861 254 861Q293 861 313 837Q333 812 333 751V672Q333 606 310 577Q286 549 233 549H182V410H238Q283 410 306 386Q329 362 329 307V236Q329 186 308 162Q288 139 253 139Q179 139 179 229V293H35V242Q35 125 92 62Q150 0 258 0Q368 0 425 62Q482 124 482 240V275Q482 354 456 402Q429 450 374 471V474Q433 496 460 546Q486 596 486 674V760Q486 876 428 938Q371 1000 258 1000Q146 1000 88 938Q31 875 31 758Z","M292 810H0V671L278 14H444V671H517V810H444V986H292ZM292 671V292H289L139 671Z","M31 756V679H175V767Q175 861 254 861Q333 861 333 767V549Q333 453 254 453Q175 453 175 549V557H31L58 14H461V153H194L182 385H185Q228 314 317 314Q400 314 443 371Q486 428 486 536V756Q486 874 428 937Q369 1000 258 1000Q147 1000 89 937Q31 874 31 756Z","M26 756V253Q26 0 260 0Q371 0 429 63Q488 126 488 244V262H343V235Q343 139 264 139Q221 139 200 165Q179 192 179 258V444H182Q222 360 321 360Q404 360 447 417Q490 474 490 582V756Q490 872 431 936Q371 1000 258 1000Q146 1000 86 936Q26 872 26 756ZM338 767V594Q338 499 258 499Q179 499 179 594V767Q179 861 258 861Q338 861 338 767Z","M338 153H29V14H488V147L249 986H93Z","M19 760V674Q19 601 43 552Q67 503 119 475V472Q71 446 48 399Q25 353 25 281V240Q25 124 85 62Q146 0 258 0Q371 0 431 62Q492 124 492 240V281Q492 419 397 472V475Q450 503 474 552Q497 601 497 674V760Q497 876 435 938Q374 1000 258 1000Q143 1000 81 938Q19 876 19 760ZM339 312V236Q339 139 258 139Q178 139 178 236V312Q178 410 258 410Q339 410 339 312ZM344 751V658Q344 549 258 549Q172 549 172 658V751Q172 861 258 861Q344 861 344 751Z","M29 756V738H174V765Q174 861 253 861Q296 861 317 835Q338 808 338 742V556H335Q294 640 196 640Q112 640 69 583Q26 526 26 418V244Q26 128 86 64Q146 0 258 0Q371 0 431 64Q490 128 490 244V747Q490 1000 257 1000Q146 1000 88 937Q29 874 29 756ZM338 406V233Q338 139 258 139Q179 139 179 233V406Q179 501 258 501Q338 501 338 406Z"]},{"id":"poster","name":"Poster","w":525,"d":["M262 999Q152 999 92 941Q31 883 29 776Q27 687 26 593Q26 499 26 405Q27 312 29 222Q31 114 92 57Q152 0 262 0Q372 0 432 57Q492 114 495 222Q497 290 498 359Q499 429 499 500Q499 571 498 640Q497 709 495 776Q492 883 432 941Q372 999 262 999ZM262 870Q334 870 337 805Q341 703 343 598Q344 493 343 391Q341 288 337 194Q336 129 262 129Q188 129 186 194Q185 270 183 348Q182 426 182 504Q182 582 183 657Q185 733 186 805Q188 870 262 870Z","M214 988V155H157L153 97L247 11H372V988Z","M31 988Q31 962 30 942Q30 922 29 905Q29 889 29 872Q29 855 29 836Q30 817 30 792Q32 723 51 670Q71 618 108 577Q145 536 201 504L275 459Q314 436 325 402Q336 368 338 340Q339 304 339 268Q339 231 338 194Q336 162 317 145Q298 129 259 129Q224 129 206 145Q189 162 188 194Q186 238 186 283Q186 327 188 371H32Q31 346 30 320Q30 293 29 268Q29 243 30 223Q35 103 88 52Q141 0 260 0Q344 0 394 22Q444 45 468 94Q492 143 495 223Q496 236 496 250Q496 265 496 280Q496 296 496 311Q496 326 495 340Q493 400 475 447Q457 493 422 530Q388 566 336 597L250 646Q227 661 214 686Q200 711 195 739Q189 768 189 792V849H483V988Z","M267 999Q140 999 84 947Q27 896 24 775Q23 753 23 737Q23 721 23 703Q23 686 24 661H181V796Q181 833 202 852Q224 870 263 870Q302 870 323 852Q343 833 344 796Q345 760 345 717Q345 674 344 641Q342 601 325 575Q307 550 255 551L150 552L145 419L315 150H35V11H495L494 145L316 415Q410 423 453 476Q497 530 501 640Q502 659 502 677Q503 695 503 711Q503 728 502 743Q502 759 501 775Q496 896 442 947Q388 999 267 999Z","M277 988V729H0V599L216 11H426V591H525V729H426V988ZM151 591H277L298 357L316 150H285L226 357Z","M266 999Q139 999 83 947Q26 896 23 775Q22 741 22 715Q22 690 23 661H182Q180 681 179 706Q179 731 179 755Q179 779 180 796Q184 833 203 852Q222 870 262 870Q301 870 320 852Q340 833 342 796Q347 735 348 678Q348 621 343 567Q342 533 323 517Q304 500 269 500Q244 500 226 508Q207 516 197 531Q186 546 186 568H36V11H487V150H194V435H219Q234 407 266 388Q298 369 343 369Q420 369 458 421Q496 473 501 564Q503 601 504 638Q504 674 503 709Q502 744 500 775Q493 855 468 905Q444 954 395 977Q347 999 266 999Z","M260 1000Q137 1000 83 948Q30 896 28 776Q28 691 27 608Q27 525 27 451Q27 377 27 318Q27 259 28 223Q33 109 93 54Q153 0 259 0Q369 0 429 56Q488 112 492 223Q492 235 492 251Q492 268 492 284Q492 300 491 315H334Q335 295 335 279Q336 262 335 243Q335 223 334 194Q333 164 316 146Q299 129 261 129Q225 129 206 145Q187 162 186 194Q184 248 183 311Q182 374 182 446H211Q226 418 259 399Q292 380 338 380Q428 380 462 425Q496 470 498 575Q498 612 499 647Q499 681 499 713Q498 745 496 776Q491 896 437 948Q383 1000 260 1000ZM261 871Q299 871 319 854Q338 837 339 805Q340 773 340 743Q341 712 341 684Q341 655 341 629Q341 603 340 578Q339 544 320 528Q300 511 266 511Q228 511 206 528Q184 545 182 576Q184 630 184 687Q184 743 186 805Q187 837 206 854Q225 871 261 871Z","M88 988 346 150H22V11H503V153L251 988Z","M262 999Q143 999 88 947Q33 896 28 775Q27 758 27 740Q28 721 28 701Q29 681 30 659Q36 596 60 559Q83 522 129 502V477Q97 465 73 437Q49 409 41 365Q38 344 36 318Q34 291 33 266Q33 241 33 224Q38 104 91 52Q144 0 262 0Q380 0 433 52Q486 104 491 224Q493 241 492 266Q491 291 489 318Q487 344 484 365Q476 409 452 437Q429 465 396 477V503Q438 524 463 560Q488 596 495 659Q498 693 498 721Q498 749 496 775Q491 896 437 947Q383 999 262 999ZM262 870Q301 870 320 852Q339 833 339 796Q339 770 339 744Q339 719 339 694Q339 668 339 642Q339 605 320 586Q301 566 262 566Q223 566 205 586Q186 605 186 642Q185 681 185 719Q185 757 186 796Q186 833 205 852Q223 870 262 870ZM262 416Q301 416 320 397Q339 378 339 340Q339 305 339 271Q339 238 339 203Q339 167 320 148Q301 129 262 129Q223 129 205 148Q186 167 186 203Q186 221 186 238Q185 255 185 272Q185 289 186 306Q186 323 186 340Q186 378 205 397Q223 416 262 416Z","M271 1000Q149 1000 96 948Q43 896 43 776Q43 764 43 748Q43 732 43 716Q44 699 44 685H201Q200 714 200 742Q199 770 201 805Q202 836 216 853Q230 871 268 871Q304 871 321 854Q337 838 339 805Q340 756 342 692Q343 628 344 556H320Q307 583 277 603Q248 622 202 622Q157 622 117 601Q77 580 52 535Q27 491 27 418Q26 395 26 370Q26 346 26 322Q26 297 27 273Q27 248 28 224Q31 104 87 52Q142 0 264 0Q387 0 441 52Q494 104 496 224Q498 327 499 418Q499 510 499 598Q498 686 496 776Q494 896 440 948Q386 1000 271 1000ZM265 491Q300 491 320 476Q340 461 344 432Q343 374 342 315Q340 255 339 195Q338 162 318 146Q299 129 263 129Q226 129 206 146Q186 162 185 195Q185 223 185 251Q185 279 185 307Q185 335 184 364Q184 393 185 424Q186 457 208 474Q230 491 265 491Z"]},{"id":"tech","name":"Tech","w":808,"d":["M404 1000Q234 1000 130 906Q27 812 27 621V379Q27 194 130 97Q234 0 404 0Q576 0 678 97Q780 194 780 379V621Q780 812 678 906Q576 1000 404 1000ZM404 843Q507 843 556 787Q604 731 604 626V371Q604 265 550 211Q496 157 404 157Q309 157 256 213Q203 269 203 371V626Q203 735 253 789Q304 843 404 843Z","M485 981V148H460L331 453H147L343 19H661V981Z","M51 981V865Q51 765 84 698Q117 632 179 589Q242 545 332 518L424 489Q475 473 510 448Q544 424 562 390Q581 356 581 312V306Q581 238 534 197Q488 157 407 157Q327 157 278 200Q229 243 229 324V349H54V327Q54 223 100 150Q147 77 227 38Q308 0 407 0Q505 0 585 38Q665 76 711 144Q757 212 757 304V317Q757 409 719 473Q681 537 617 578Q552 618 470 644L382 672Q323 690 290 711Q257 732 244 758Q231 783 231 819V824H749V981Z","M408 1000Q299 1000 216 962Q132 923 84 851Q37 779 37 680V655H213V674Q213 751 266 797Q320 843 408 843Q497 843 546 801Q595 758 595 694V680Q595 636 573 609Q551 581 514 568Q477 555 430 555H238V363L548 198V176H62V19H743V253L453 407V429H504Q569 429 630 455Q691 481 731 535Q771 589 771 676V692Q771 786 725 855Q680 924 598 962Q516 1000 408 1000Z","M473 981V786H0V582L332 19H648V629H808V786H648V981ZM168 629H473V132H448L168 607Z","M405 1000Q293 1000 211 960Q129 920 85 848Q41 775 41 679V665H220V677Q220 746 266 795Q312 843 402 843Q493 843 542 795Q591 746 591 668V654Q591 577 542 532Q493 486 420 486Q380 486 354 497Q328 508 312 525Q295 541 284 558H71V19H728V179H247V413H272Q286 396 309 379Q332 363 370 352Q407 341 457 341Q543 341 613 376Q683 412 725 481Q766 551 766 652V669Q766 771 723 845Q680 919 599 959Q518 1000 405 1000Z","M401 1000Q291 1000 210 959Q129 918 85 845Q41 772 41 677V349Q41 232 89 155Q136 77 219 38Q302 0 409 0Q516 0 595 36Q674 71 718 139Q761 206 761 299H582Q582 242 543 199Q503 157 409 157Q317 157 267 205Q217 253 217 338V437H242Q265 409 313 385Q361 360 453 360Q537 360 608 396Q679 431 723 499Q766 567 766 663V680Q766 775 721 847Q676 919 593 959Q511 1000 401 1000ZM404 843Q490 843 541 798Q591 753 591 677V666Q591 615 568 578Q545 541 503 521Q462 500 404 500Q348 500 305 521Q262 541 240 578Q217 615 217 666V677Q217 753 267 798Q317 843 404 843Z","M202 981V945Q202 891 210 854Q218 816 246 768L569 198V176H58V19H750V228L409 837Q391 868 385 893Q378 918 378 953V981Z","M404 1000Q294 1000 209 967Q125 934 78 872Q30 809 30 724V707Q30 641 54 598Q77 555 112 530Q147 505 179 496V471Q147 460 115 435Q84 411 64 370Q44 328 44 271V254Q44 179 89 122Q133 65 214 32Q295 0 404 0Q512 0 593 32Q674 65 719 122Q764 179 764 254V271Q764 328 744 370Q724 411 693 435Q662 460 629 471V496Q662 505 696 530Q731 555 754 598Q777 641 777 707V724Q777 809 730 872Q683 934 598 967Q514 1000 404 1000ZM404 843Q499 843 550 807Q602 771 602 710V699Q602 639 552 602Q501 566 404 566Q308 566 257 602Q206 639 206 699V710Q206 771 258 807Q309 843 404 843ZM404 409Q492 409 540 378Q588 346 588 288V277Q588 220 538 188Q489 157 404 157Q319 157 269 188Q220 220 220 277V288Q220 346 268 378Q316 409 404 409Z","M398 1000Q291 1000 212 964Q133 929 90 861Q47 794 47 701H225Q225 758 266 801Q306 843 398 843Q492 843 541 795Q591 746 591 662V563H566Q543 591 495 615Q448 640 354 640Q272 640 201 604Q129 569 85 501Q41 433 41 337V320Q41 224 87 152Q132 81 214 41Q297 0 407 0Q516 0 598 41Q679 82 723 155Q766 228 766 323V651Q766 768 719 845Q672 923 589 962Q505 1000 398 1000ZM404 500Q462 500 503 479Q545 459 568 422Q591 385 591 334V323Q591 246 541 201Q490 157 404 157Q317 157 267 201Q217 246 217 323V334Q217 385 240 422Q262 459 305 479Q348 500 404 500Z"]},{"id":"code","name":"Code","w":663,"d":["M327 1000Q232 1000 163 964Q93 928 55 863Q17 797 17 709V291Q17 203 55 137Q93 72 163 36Q232 0 327 0Q423 0 491 36Q560 72 598 137Q636 203 636 291V709Q636 797 598 863Q560 928 491 964Q421 1000 327 1000ZM327 856Q396 856 437 816Q479 776 479 709V291Q479 224 437 184Q396 144 327 144Q257 144 216 184Q175 224 175 291V709Q175 776 216 816Q257 856 327 856ZM327 587Q288 587 263 561Q239 536 239 496Q239 456 263 432Q287 408 327 408Q367 408 391 432Q415 456 415 496Q415 536 391 561Q367 587 327 587Z","M39 987V840H292V161L37 351V175L261 13H459V840H663V987Z","M32 987V825L336 520Q400 455 431 402Q461 349 461 293Q461 225 424 187Q387 149 323 149Q252 149 212 190Q172 231 172 303H5Q7 209 46 142Q85 75 157 37Q229 0 325 0Q417 0 485 35Q553 69 591 132Q628 195 628 281Q628 371 582 455Q536 540 435 637L232 836H640V987Z","M317 1000Q223 1000 153 965Q83 931 44 868Q5 805 5 720H173Q173 785 211 822Q249 859 319 859Q388 859 425 821Q463 784 463 720V644Q463 579 425 542Q388 505 319 505H209V355L424 156H49V13H593V164L319 416V363Q463 363 547 439Q631 515 631 644V720Q631 805 592 868Q553 931 483 965Q412 1000 317 1000Z","M447 987V793H13V552L388 13H575L173 596V647H447V427H613V987Z","M325 1000Q191 1000 109 933Q28 865 20 749H187Q192 800 227 827Q263 855 325 855Q395 855 431 818Q467 781 467 716V621Q467 555 431 519Q395 484 325 484Q283 484 252 501Q221 519 205 549H43L49 13H597V164H207L204 447H243L203 480Q203 419 251 383Q300 348 383 348Q501 347 567 419Q633 492 633 621V716Q633 848 551 924Q469 1000 325 1000Z","M327 1000Q229 1000 155 959Q81 919 41 845Q0 771 0 673Q0 604 23 528Q47 452 88 385L317 13H503L215 467L223 472Q249 431 295 409Q340 388 396 388Q475 388 532 425Q589 463 621 529Q653 596 653 685Q653 780 613 851Q572 921 499 961Q427 1000 327 1000ZM327 859Q400 859 445 811Q491 764 491 688Q491 609 445 562Q400 515 327 515Q253 515 208 562Q163 609 163 688Q163 764 208 811Q253 859 327 859Z","M133 987 485 168H173V309H7V13H652V171L312 987Z","M327 1000Q231 1000 160 967Q89 935 51 875Q12 815 12 735Q12 647 61 584Q111 521 208 477L357 409Q405 387 433 348Q460 309 460 261Q460 207 424 174Q388 141 327 141Q265 141 229 175Q192 208 192 263Q192 309 220 348Q248 387 295 408L443 476Q548 523 595 586Q641 649 641 735Q641 857 557 929Q472 1000 327 1000ZM327 857Q396 857 437 821Q477 784 477 724Q477 677 449 635Q421 593 372 571L213 497Q123 455 75 395Q28 336 28 253Q28 179 64 121Q100 64 167 32Q235 0 327 0Q419 0 485 32Q551 64 587 121Q624 179 624 253Q624 337 577 396Q531 455 440 497L280 572Q232 593 204 635Q176 676 176 723Q176 783 217 820Q257 857 327 857Z","M151 987 439 533 431 528Q404 569 359 591Q313 612 257 612Q180 612 122 575Q64 537 32 471Q0 404 0 315Q0 219 41 149Q81 79 155 39Q228 0 325 0Q425 0 499 41Q572 81 613 155Q653 228 653 327Q653 395 631 471Q608 548 565 615L336 987ZM327 485Q400 485 445 438Q491 391 491 312Q491 236 445 189Q400 141 327 141Q253 141 208 189Q163 236 163 312Q163 391 208 438Q253 485 327 485Z"]},{"id":"digital","name":"Digital","w":618,"d":["M62 485 58 490H0V76L31 45L124 138V424ZM31 955 0 924V510H58L62 515L124 576V862ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138ZM573 969 542 1000H76L45 969L138 876H480Z","M556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138Z","M478 438 541 501 480 562H138L76 500L138 438ZM31 955 0 924V510H58L62 515L124 576V862ZM45 31 76 0H542L573 31L480 124H138ZM587 45 618 76V490H560L556 486L494 425V138ZM573 969 542 1000H76L45 969L138 876H480Z","M478 438 541 501 480 562H138L76 500L138 438ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138ZM573 969 542 1000H76L45 969L138 876H480Z","M478 438 541 501 480 562H138L76 500L138 438ZM62 485 58 490H0V76L31 45L124 138V424ZM556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138Z","M478 438 541 501 480 562H138L76 500L138 438ZM62 485 58 490H0V76L31 45L124 138V424ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM573 969 542 1000H76L45 969L138 876H480Z","M478 438 541 501 480 562H138L76 500L138 438ZM62 485 58 490H0V76L31 45L124 138V424ZM31 955 0 924V510H58L62 515L124 576V862ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM573 969 542 1000H76L45 969L138 876H480Z","M62 485 58 490H0V76L31 45L124 138V424ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138Z","M478 438 541 501 480 562H138L76 500L138 438ZM62 485 58 490H0V76L31 45L124 138V424ZM31 955 0 924V510H58L62 515L124 576V862ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138ZM573 969 542 1000H76L45 969L138 876H480Z","M478 438 541 501 480 562H138L76 500L138 438ZM62 485 58 490H0V76L31 45L124 138V424ZM45 31 76 0H542L573 31L480 124H138ZM556 515 560 511H618V924L587 955L494 862V576ZM587 45 618 76V490H560L556 486L494 425V138ZM573 969 542 1000H76L45 969L138 876H480Z"]}];
-const OPTS={
-  color:[['#ffffff','White'],['#ffd9a0','Warm'],['#ffb000','Amber'],['#7cc4ff','Blue'],['#ff3b30','Red']],
-  fit:[['fit','Natural'],['fill','Fill screen']],
-  land:[['line','1 row'],['rows','3 rows']],
-  turn:[['auto','Auto'],['side','Sideways']],
-  hours:[['24','24 h'],['12','12 h']],
-  fade:[['300','Quick'],['600','Normal'],['1200','Slow']]
-};
-const DEF={font:FONTS[0].id,color:'#ffffff',bright:100,fit:'fit',land:'line',turn:'auto',scale:85,hours:'24',flashOn:true,fade:'600',awake:true,shift:true,off:0,zone:'auto'};
+// Words, see src/lang/words.txt
+const WORDS={"keys":["settings","close","colour","font","time","alerts","more","hm","seconds","brightness","size","fill","onerow","turn","zone","auto","hours","tune","same","ahead","behind","search","nocity","second","minute","hour","mine","add","flash","vibrate","sound","volume","off","short","long","novib","quiet","quietsub","awake","protect","protectsub","full","install","newver","update","reset","newyear","preview","start","fade","quick","normal","slow","installt","tapthis","tap","hint","safari","opensafari","once","menu","white","warm","amber","orange","red","pink","purple","blue","ice","mint","green","yellow","share","addhome","addbtn"],"en":["Settings","Close","Colour","Font","Time","Alerts","More","Hours, minutes","Seconds","Brightness","Size","Fill the screen","One row when sideways","Always sideways","Time zone","Automatic","Hours","Fine-tune","Same as your phone","{n} s ahead","{n} s behind","Search a city","No city with that name. Try the nearest big city.","Second","Minute","Hour","My times","Add a time","Flash","Vibrate","Sound","Volume","Off","Short","Long","This browser can’t vibrate","Quiet at night","Dim, no flash, no sound","Keep screen on","Protect the screen","Moves the numbers a few pixels","Full screen","Install","A new version is ready","Update","Reset","New Year","Preview","Start","Flash fade","Quick","Normal","Slow","Install J-CLOCK","Tap this button","Tap {x}","See a Share button already? Start there.","Open it in Safari first","Open in Safari","Then open it once from your home screen while you have internet.","Open the browser menu","White","Warm","Amber","Orange","Red","Pink","Purple","Blue","Ice","Mint","Green","Yellow","Share","Add to Home Screen","Add"],"da":["Indstillinger","Luk","Farve","Skrift","Tid","Signaler","Mere","Timer, minutter","Sekunder","Lysstyrke","Størrelse","Fyld skærmen","Én række på tværs","Altid på tværs","Tidszone","Automatisk","Timer","Finjuster","Samme som din telefon","{n} s foran","{n} s bagud","Søg efter en by","Ingen by med det navn. Prøv den nærmeste storby.","Sekund","Minut","Time","Mine tider","Tilføj en tid","Blink","Vibration","Lyd","Lydstyrke","Fra","Kort","Lang","Denne browser kan ikke vibrere","Stille om natten","Dæmpet, intet blink, ingen lyd","Hold skærmen tændt","Beskyt skærmen","Flytter tallene et par pixels","Fuld skærm","Installer","En ny version er klar","Opdater","Nulstil","Nytår","Prøv","Start","Blinkets fald","Hurtig","Normal","Langsom","Installer J-CLOCK","Tryk på denne knap","Tryk på {x}","Kan du allerede se en Del-knap? Start der.","Åbn den i Safari først","Åbn i Safari","Åbn den derefter én gang fra hjemmeskærmen, mens du har internet.","Åbn browserens menu","Hvid","Varm","Rav","Orange","Rød","Pink","Lilla","Blå","Is","Mint","Grøn","Gul","Del","Føj til hjemmeskærm","Tilføj"],"sv":["Inställningar","Stäng","Färg","Typsnitt","Tid","Signaler","Mer","Timmar, minuter","Sekunder","Ljusstyrka","Storlek","Fyll skärmen","En rad på tvären","Alltid på tvären","Tidszon","Automatisk","Timmar","Finjustera","Samma som din telefon","{n} s före","{n} s efter","Sök en stad","Ingen stad med det namnet. Prova närmaste storstad.","Sekund","Minut","Timme","Mina tider","Lägg till en tid","Blixt","Vibration","Ljud","Volym","Av","Kort","Lång","Webbläsaren kan inte vibrera","Tyst på natten","Nedtonad, ingen blixt, inget ljud","Håll skärmen på","Skydda skärmen","Flyttar siffrorna några pixlar","Helskärm","Installera","En ny version är klar","Uppdatera","Återställ","Nyår","Prova","Starta","Blixtens toning","Snabb","Normal","Långsam","Installera J-CLOCK","Tryck på den här knappen","Tryck på {x}","Ser du redan en Dela-knapp? Börja där.","Öppna den i Safari först","Öppna i Safari","Öppna den sedan en gång från hemskärmen medan du har internet.","Öppna webbläsarens meny","Vit","Varm","Bärnsten","Orange","Röd","Rosa","Lila","Blå","Is","Mint","Grön","Gul","Dela","Lägg till på hemskärmen","Lägg till"],"nb":["Innstillinger","Lukk","Farge","Skrift","Tid","Varsler","Mer","Timer, minutter","Sekunder","Lysstyrke","Størrelse","Fyll skjermen","Én rad på tvers","Alltid på tvers","Tidssone","Automatisk","Timer","Finjuster","Samme som telefonen","{n} s foran","{n} s bak","Søk etter en by","Ingen by med det navnet. Prøv nærmeste storby.","Sekund","Minutt","Time","Mine tider","Legg til et tidspunkt","Blink","Vibrasjon","Lyd","Volum","Av","Kort","Lang","Denne nettleseren kan ikke vibrere","Stille om natten","Dempet, ingen blink, ingen lyd","Hold skjermen på","Beskytt skjermen","Flytter tallene noen piksler","Fullskjerm","Installer","En ny versjon er klar","Oppdater","Nullstill","Nyttår","Prøv","Start","Blinkets fading","Rask","Normal","Sakte","Installer J-CLOCK","Trykk på denne knappen","Trykk på {x}","Ser du allerede en Del-knapp? Start der.","Åpne den i Safari først","Åpne i Safari","Åpne den deretter én gang fra Hjem-skjermen mens du har internett.","Åpne nettleserens meny","Hvit","Varm","Rav","Oransje","Rød","Rosa","Lilla","Blå","Is","Mint","Grønn","Gul","Del","Legg til på Hjem-skjermen","Legg til"],"fi":["Asetukset","Sulje","Väri","Fontti","Aika","Merkit","Lisää","Tunnit, minuutit","Sekunnit","Kirkkaus","Koko","Täytä näyttö","Yksi rivi vaakasuunnassa","Aina vaakasuunnassa","Aikavyöhyke","Automaattinen","Tunnit","Hienosäätö","Sama kuin puhelimessa","{n} s edellä","{n} s jäljessä","Hae kaupunkia","Kaupunkia ei löytynyt. Kokeile lähintä suurta kaupunkia.","Sekunti","Minuutti","Tunti","Omat ajat","Lisää aika","Välähdys","Värinä","Ääni","Voimakkuus","Ei","Lyhyt","Pitkä","Tämä selain ei voi värisyttää","Hiljaa yöllä","Himmeä, ei välähdystä, ei ääntä","Pidä näyttö päällä","Suojaa näyttöä","Siirtää numeroita muutaman pikselin","Koko näyttö","Asenna","Uusi versio on valmis","Päivitä","Palauta","Uusivuosi","Kokeile","Aloita","Välähdyksen häivytys","Nopea","Normaali","Hidas","Asenna J-CLOCK","Napauta tätä painiketta","Napauta {x}","Näetkö jo Jaa-painikkeen? Aloita siitä.","Avaa se ensin Safarissa","Avaa Safarissa","Avaa se sitten kerran Koti-valikosta, kun sinulla on internet.","Avaa selaimen valikko","Valkoinen","Lämmin","Meripihka","Oranssi","Punainen","Pinkki","Violetti","Sininen","Jää","Minttu","Vihreä","Keltainen","Jaa","Lisää Koti-valikkoon","Lisää"],"de":["Einstellungen","Schließen","Farbe","Schrift","Zeit","Signale","Mehr","Stunden, Minuten","Sekunden","Helligkeit","Größe","Bildschirm füllen","Eine Zeile im Querformat","Immer quer","Zeitzone","Automatisch","Stunden","Feineinstellung","Wie dein Handy","{n} s vor","{n} s nach","Stadt suchen","Keine Stadt mit diesem Namen. Versuch die nächste Großstadt.","Sekunde","Minute","Stunde","Eigene","Zeit hinzufügen","Blitz","Vibration","Ton","Lautstärke","Aus","Kurz","Lang","Dieser Browser kann nicht vibrieren","Nachts ruhig","Gedimmt, kein Blitz, kein Ton","Bildschirm anlassen","Bildschirm schützen","Verschiebt die Zahlen um ein paar Pixel","Vollbild","Installieren","Eine neue Version ist bereit","Aktualisieren","Zurücksetzen","Neujahr","Vorschau","Start","Blitz ausblenden","Schnell","Normal","Langsam","J-CLOCK installieren","Tippe auf diese Taste","Tippe auf {x}","Siehst du schon eine Teilen-Taste? Fang dort an.","Öffne es zuerst in Safari","In Safari öffnen","Öffne es danach einmal vom Home-Bildschirm, solange du Internet hast.","Öffne das Browser-Menü","Weiß","Warm","Bernstein","Orange","Rot","Pink","Lila","Blau","Eis","Minze","Grün","Gelb","Teilen","Zu Home-Bildschirm hinzufügen","Hinzufügen"],"nl":["Instellingen","Sluit","Kleur","Letter","Tijd","Signalen","Meer","Uren, minuten","Seconden","Helderheid","Grootte","Vul het scherm","Eén rij als hij dwars ligt","Altijd dwars","Tijdzone","Automatisch","Uren","Fijn afstellen","Gelijk aan je telefoon","{n} s voor","{n} s achter","Zoek een stad","Geen stad met die naam. Probeer de dichtstbijzijnde grote stad.","Seconde","Minuut","Uur","Mijn tijden","Tijd toevoegen","Flits","Trillen","Geluid","Volume","Uit","Kort","Lang","Deze browser kan niet trillen","Stil in de nacht","Gedimd, geen flits, geen geluid","Scherm aan houden","Bescherm het scherm","Verschuift de cijfers een paar pixels","Volledig scherm","Installeer","Er is een nieuwe versie","Werk bij","Herstel","Nieuwjaar","Voorbeeld","Start","Flits vervagen","Snel","Normaal","Langzaam","Installeer J-CLOCK","Tik op deze knop","Tik op {x}","Zie je al een Deel-knop? Begin daar.","Open hem eerst in Safari","Open in Safari","Open hem daarna één keer vanaf je beginscherm terwijl je internet hebt.","Open het browsermenu","Wit","Warm","Amber","Oranje","Rood","Roze","Paars","Blauw","IJs","Mint","Groen","Geel","Deel","Zet op beginscherm","Voeg toe"],"fr":["Réglages","Fermer","Couleur","Police","Heure","Signaux","Plus","Heures, minutes","Secondes","Luminosité","Taille","Remplir l’écran","Une ligne à l’horizontale","Toujours à l’horizontale","Fuseau horaire","Automatique","Heures","Réglage fin","Comme votre téléphone","{n} s d’avance","{n} s de retard","Chercher une ville","Aucune ville de ce nom. Essayez la grande ville la plus proche.","Seconde","Minute","Heure","Mes heures","Ajouter une heure","Flash","Vibreur","Son","Volume","Non","Court","Long","Ce navigateur ne peut pas vibrer","Calme la nuit","Sombre, sans flash ni son","Garder l’écran allumé","Protéger l’écran","Déplace les chiffres de quelques pixels","Plein écran","Installer","Une nouvelle version est prête","Mettre à jour","Réinitialiser","Nouvel An","Aperçu","Lancer","Fondu du flash","Rapide","Normal","Lent","Installer J-CLOCK","Touchez ce bouton","Touchez {x}","Vous voyez déjà un bouton Partager ? Commencez par là.","Ouvrez-la d’abord dans Safari","Ouvrir dans Safari","Ouvrez-la ensuite une fois depuis l’écran d’accueil avec Internet.","Ouvrez le menu du navigateur","Blanc","Chaud","Ambre","Orange","Rouge","Rose","Violet","Bleu","Glace","Menthe","Vert","Jaune","Partager","Sur l’écran d’accueil","Ajouter"],"es":["Ajustes","Cerrar","Color","Letra","Hora","Avisos","Más","Horas, minutos","Segundos","Brillo","Tamaño","Llenar la pantalla","Una fila en horizontal","Siempre en horizontal","Zona horaria","Automática","Horas","Ajuste fino","Igual que tu teléfono","{n} s adelantado","{n} s atrasado","Buscar una ciudad","No hay ninguna ciudad con ese nombre. Prueba con la gran ciudad más cercana.","Segundo","Minuto","Hora","Mis horas","Añadir una hora","Destello","Vibrar","Sonido","Volumen","No","Corta","Larga","Este navegador no puede vibrar","Silencio de noche","Tenue, sin destello ni sonido","Mantener la pantalla encendida","Proteger la pantalla","Mueve los números unos píxeles","Pantalla completa","Instalar","Hay una versión nueva","Actualizar","Restablecer","Año Nuevo","Ver","Empezar","Fundido del destello","Rápido","Normal","Lento","Instalar J-CLOCK","Toca este botón","Toca {x}","¿Ya ves un botón Compartir? Empieza por ahí.","Ábrelo primero en Safari","Abrir en Safari","Después ábrelo una vez desde la pantalla de inicio con internet.","Abre el menú del navegador","Blanco","Cálido","Ámbar","Naranja","Rojo","Rosa","Morado","Azul","Hielo","Menta","Verde","Amarillo","Compartir","Añadir a pantalla de inicio","Añadir"],"pt":["Ajustes","Fechar","Cor","Fonte","Hora","Alertas","Mais","Horas, minutos","Segundos","Brilho","Tamanho","Preencher a tela","Uma linha na horizontal","Sempre na horizontal","Fuso horário","Automático","Horas","Ajuste fino","Igual ao seu telefone","{n} s adiantado","{n} s atrasado","Buscar uma cidade","Nenhuma cidade com esse nome. Tente a cidade grande mais próxima.","Segundo","Minuto","Hora","Meus horários","Adicionar horário","Flash","Vibrar","Som","Volume","Não","Curta","Longa","Este navegador não pode vibrar","Silêncio à noite","Escuro, sem flash e sem som","Manter a tela ligada","Proteger a tela","Move os números alguns pixels","Tela cheia","Instalar","Há uma nova versão","Atualizar","Redefinir","Ano-Novo","Ver","Iniciar","Transição do flash","Rápida","Normal","Lenta","Instalar o J-CLOCK","Toque neste botão","Toque em {x}","Já vê um botão Compartilhar? Comece por ele.","Abra primeiro no Safari","Abrir no Safari","Depois abra uma vez pela Tela de Início com internet.","Abra o menu do navegador","Branco","Quente","Âmbar","Laranja","Vermelho","Rosa","Roxo","Azul","Gelo","Menta","Verde","Amarelo","Compartilhar","Adicionar à Tela de Início","Adicionar"],"it":["Impostazioni","Chiudi","Colore","Carattere","Ora","Avvisi","Altro","Ore, minuti","Secondi","Luminosità","Dimensione","Riempi lo schermo","Una riga in orizzontale","Sempre in orizzontale","Fuso orario","Automatico","Ore","Regolazione fine","Come il tuo telefono","{n} s avanti","{n} s indietro","Cerca una città","Nessuna città con questo nome. Prova la grande città più vicina.","Secondo","Minuto","Ora","I miei orari","Aggiungi un orario","Flash","Vibrazione","Suono","Volume","No","Breve","Lunga","Questo browser non può vibrare","Silenzio di notte","Attenuato, senza flash né suoni","Tieni acceso lo schermo","Proteggi lo schermo","Sposta i numeri di qualche pixel","Schermo intero","Installa","È pronta una nuova versione","Aggiorna","Ripristina","Capodanno","Anteprima","Avvia","Dissolvenza del flash","Rapida","Normale","Lenta","Installa J-CLOCK","Tocca questo pulsante","Tocca {x}","Vedi già un pulsante Condividi? Inizia da lì.","Aprilo prima in Safari","Apri in Safari","Poi aprilo una volta dalla schermata Home con internet.","Apri il menu del browser","Bianco","Caldo","Ambra","Arancione","Rosso","Rosa","Viola","Blu","Ghiaccio","Menta","Verde","Giallo","Condividi","Aggiungi alla schermata Home","Aggiungi"],"pl":["Ustawienia","Zamknij","Kolor","Czcionka","Czas","Sygnały","Więcej","Godziny, minuty","Sekundy","Jasność","Rozmiar","Wypełnij ekran","Jeden wiersz w poziomie","Zawsze w poziomie","Strefa czasowa","Automatycznie","Godziny","Dokładna korekta","Tak jak w telefonie","{n} s do przodu","{n} s do tyłu","Szukaj miasta","Nie ma takiego miasta. Spróbuj najbliższego dużego miasta.","Sekunda","Minuta","Godzina","Moje pory","Dodaj porę","Błysk","Wibracja","Dźwięk","Głośność","Wył.","Krótka","Długa","Ta przeglądarka nie obsługuje wibracji","Cisza w nocy","Przyciemniony, bez błysku i dźwięku","Nie wygaszaj ekranu","Chroń ekran","Przesuwa cyfry o kilka pikseli","Pełny ekran","Zainstaluj","Nowa wersja jest gotowa","Aktualizuj","Resetuj","Nowy Rok","Podgląd","Start","Zanikanie błysku","Szybkie","Normalne","Wolne","Zainstaluj J-CLOCK","Stuknij w ten przycisk","Stuknij w {x}","Widzisz już przycisk Udostępnij? Zacznij od niego.","Najpierw otwórz w Safari","Otwórz w Safari","Potem otwórz raz z ekranu głównego, mając internet.","Otwórz menu przeglądarki","Biały","Ciepły","Bursztyn","Pomarańczowy","Czerwony","Różowy","Fioletowy","Niebieski","Lodowy","Miętowy","Zielony","Żółty","Udostępnij","Do ekranu głównego","Dodaj"],"cs":["Nastavení","Zavřít","Barva","Písmo","Čas","Signály","Více","Hodiny, minuty","Sekundy","Jas","Velikost","Vyplnit obrazovku","Jeden řádek na šířku","Vždy na šířku","Časové pásmo","Automaticky","Hodiny","Jemné doladění","Stejně jako telefon","{n} s napřed","{n} s pozadu","Hledat město","Žádné takové město. Zkuste nejbližší velké město.","Sekunda","Minuta","Hodina","Moje časy","Přidat čas","Záblesk","Vibrace","Zvuk","Hlasitost","Vyp.","Krátká","Dlouhá","Tento prohlížeč neumí vibrovat","V noci klid","Ztlumené, bez záblesku a zvuku","Nechat displej zapnutý","Chránit displej","Posouvá číslice o pár pixelů","Celá obrazovka","Instalovat","Nová verze je připravena","Aktualizovat","Obnovit","Nový rok","Ukázka","Spustit","Doznívání záblesku","Rychlé","Normální","Pomalé","Instalovat J-CLOCK","Klepněte na toto tlačítko","Klepněte na {x}","Už vidíte tlačítko Sdílet? Začněte tam.","Nejdřív otevřete v Safari","Otevřít v Safari","Pak ji jednou otevřete z plochy, když máte internet.","Otevřete nabídku prohlížeče","Bílá","Teplá","Jantarová","Oranžová","Červená","Růžová","Fialová","Modrá","Ledová","Mátová","Zelená","Žlutá","Sdílet","Přidat na plochu","Přidat"],"uk":["Параметри","Закрити","Колір","Шрифт","Час","Сигнали","Більше","Години, хвилини","Секунди","Яскравість","Розмір","На весь екран","Один рядок горизонтально","Завжди горизонтально","Часовий пояс","Автоматично","Години","Точне налаштування","Як на телефоні","на {n} с вперед","на {n} с назад","Шукати місто","Такого міста немає. Спробуйте найближче велике місто.","Секунда","Хвилина","Година","Мій час","Додати час","Спалах","Вібрація","Звук","Гучність","Вимк.","Коротка","Довга","Цей браузер не вміє вібрувати","Тиша вночі","Тьмяно, без спалаху і звуку","Не вимикати екран","Захист екрана","Зсуває цифри на кілька пікселів","Повний екран","Встановити","Нова версія готова","Оновити","Скинути","Новий рік","Показати","Почати","Згасання спалаху","Швидке","Звичайне","Повільне","Встановити J-CLOCK","Торкніться цієї кнопки","Торкніться {x}","Уже бачите кнопку «Поширити»? Почніть із неї.","Спершу відкрийте в Safari","Відкрити в Safari","Потім відкрийте один раз із початкового екрана, маючи інтернет.","Відкрийте меню браузера","Білий","Теплий","Бурштиновий","Помаранчевий","Червоний","Рожевий","Фіолетовий","Синій","Крижаний","М’ятний","Зелений","Жовтий","Поширити","На Початковий екран","Додати"],"ru":["Настройки","Закрыть","Цвет","Шрифт","Время","Сигналы","Ещё","Часы, минуты","Секунды","Яркость","Размер","Заполнить экран","Одна строка горизонтально","Всегда горизонтально","Часовой пояс","Автоматически","Часы","Точная настройка","Как на телефоне","на {n} с вперёд","на {n} с назад","Найти город","Такого города нет. Попробуйте ближайший крупный город.","Секунда","Минута","Час","Моё время","Добавить время","Вспышка","Вибрация","Звук","Громкость","Выкл.","Короткая","Длинная","Этот браузер не умеет вибрировать","Тишина ночью","Тускло, без вспышки и звука","Не выключать экран","Защита экрана","Сдвигает цифры на несколько пикселей","Полный экран","Установить","Новая версия готова","Обновить","Сбросить","Новый год","Показать","Начать","Затухание вспышки","Быстрое","Обычное","Медленное","Установить J-CLOCK","Нажмите эту кнопку","Нажмите {x}","Уже видите кнопку «Поделиться»? Начните с неё.","Сначала откройте в Safari","Открыть в Safari","Затем откройте один раз с экрана «Домой», пока есть интернет.","Откройте меню браузера","Белый","Тёплый","Янтарный","Оранжевый","Красный","Розовый","Фиолетовый","Синий","Ледяной","Мятный","Зелёный","Жёлтый","Поделиться","На экран «Домой»","Добавить"],"tr":["Ayarlar","Kapat","Renk","Yazı tipi","Saat","Uyarılar","Diğer","Saat, dakika","Saniye","Parlaklık","Boyut","Ekranı doldur","Yatayken tek satır","Her zaman yatay","Saat dilimi","Otomatik","Saat biçimi","İnce ayar","Telefonunla aynı","{n} sn ileri","{n} sn geri","Şehir ara","Bu adda bir şehir yok. En yakın büyük şehri dene.","Saniye","Dakika","Saat","Saatlerim","Saat ekle","Flaş","Titreşim","Ses","Ses düzeyi","Kapalı","Kısa","Uzun","Bu tarayıcı titreşemez","Gece sessiz","Kısık, flaş yok, ses yok","Ekranı açık tut","Ekranı koru","Rakamları birkaç piksel kaydırır","Tam ekran","Yükle","Yeni sürüm hazır","Güncelle","Sıfırla","Yılbaşı","Önizle","Başlat","Flaşın sönmesi","Hızlı","Normal","Yavaş","J-CLOCK’u yükle","Bu düğmeye dokun","{x} seçeneğine dokun","Paylaş düğmesini şimdiden görüyor musun? Oradan başla.","Önce Safari’de aç","Safari’de aç","Sonra internet varken ana ekrandan bir kez aç.","Tarayıcı menüsünü aç","Beyaz","Sıcak","Kehribar","Turuncu","Kırmızı","Pembe","Mor","Mavi","Buz","Nane","Yeşil","Sarı","Paylaş","Ana Ekrana Ekle","Ekle"],"el":["Ρυθμίσεις","Κλείσιμο","Χρώμα","Γραφή","Ώρα","Σήματα","Άλλα","Ώρες, λεπτά","Δευτερόλεπτα","Φωτεινότητα","Μέγεθος","Γέμισμα οθόνης","Μία σειρά στο πλάι","Πάντα στο πλάι","Ζώνη ώρας","Αυτόματα","Ώρες","Μικρορύθμιση","Ίδια με το τηλέφωνο","{n} δ. μπροστά","{n} δ. πίσω","Αναζήτηση πόλης","Δεν βρέθηκε πόλη. Δοκίμασε την πιο κοντινή μεγάλη πόλη.","Δευτερόλεπτο","Λεπτό","Ώρα","Δικές μου","Προσθήκη ώρας","Λάμψη","Δόνηση","Ήχος","Ένταση","Όχι","Σύντομη","Μεγάλη","Αυτός ο browser δεν μπορεί να δονηθεί","Ησυχία τη νύχτα","Χαμηλό φως, χωρίς λάμψη και ήχο","Οθόνη πάντα αναμμένη","Προστασία οθόνης","Μετακινεί τους αριθμούς λίγα pixel","Πλήρης οθόνη","Εγκατάσταση","Υπάρχει νέα έκδοση","Ενημέρωση","Επαναφορά","Πρωτοχρονιά","Δοκιμή","Έναρξη","Σβήσιμο λάμψης","Γρήγορο","Κανονικό","Αργό","Εγκατάσταση J-CLOCK","Πάτα αυτό το κουμπί","Πάτα {x}","Βλέπεις ήδη κουμπί κοινής χρήσης; Ξεκίνα από εκεί.","Άνοιξέ το πρώτα στο Safari","Άνοιγμα στο Safari","Μετά άνοιξέ το μία φορά από την οθόνη Αφετηρίας με internet.","Άνοιξε το μενού του browser","Λευκό","Θερμό","Κεχριμπάρι","Πορτοκαλί","Κόκκινο","Ροζ","Μωβ","Μπλε","Πάγος","Μέντα","Πράσινο","Κίτρινο","Κοινή χρήση","Προσθήκη στην οθόνη Αφετηρίας","Προσθήκη"],"ro":["Setări","Închide","Culoare","Font","Oră","Semnale","Altele","Ore, minute","Secunde","Luminozitate","Mărime","Umple ecranul","Un rând pe orizontală","Mereu pe orizontală","Fus orar","Automat","Ore","Reglaj fin","La fel ca telefonul","{n} s înainte","{n} s în urmă","Caută un oraș","Niciun oraș cu acest nume. Încearcă cel mai apropiat oraș mare.","Secundă","Minut","Oră","Orele mele","Adaugă o oră","Bliț","Vibrație","Sunet","Volum","Nu","Scurtă","Lungă","Acest browser nu poate vibra","Liniște noaptea","Estompat, fără bliț, fără sunet","Ține ecranul aprins","Protejează ecranul","Mută cifrele câțiva pixeli","Ecran complet","Instalează","O versiune nouă este gata","Actualizează","Resetează","Anul Nou","Vezi","Start","Stingerea blițului","Rapid","Normal","Lent","Instalează J-CLOCK","Apasă acest buton","Apasă {x}","Vezi deja un buton de partajare? Începe de acolo.","Deschide-l întâi în Safari","Deschide în Safari","Apoi deschide-l o dată de pe ecranul principal, cu internet.","Deschide meniul browserului","Alb","Cald","Chihlimbar","Portocaliu","Roșu","Roz","Mov","Albastru","Gheață","Mentă","Verde","Galben","Partajați","Adăugați la ecranul principal","Adăugați"],"hu":["Beállítások","Bezárás","Szín","Betű","Idő","Jelzések","Több","Óra, perc","Másodperc","Fényerő","Méret","Teljes kitöltés","Egy sor fektetve","Mindig fektetve","Időzóna","Automatikus","Órák","Finomhangolás","Mint a telefonod","{n} mp-cel előrébb","{n} mp-cel hátrébb","Város keresése","Nincs ilyen nevű város. Próbáld a legközelebbi nagyvárost.","Másodperc","Perc","Óra","Saját idők","Idő hozzáadása","Villanás","Rezgés","Hang","Hangerő","Ki","Rövid","Hosszú","Ez a böngésző nem tud rezegni","Éjjel csend","Halvány, nincs villanás és hang","Képernyő bekapcsolva marad","Képernyő védelme","Pár képponttal arrébb viszi a számokat","Teljes képernyő","Telepítés","Új verzió érhető el","Frissítés","Visszaállítás","Újév","Előnézet","Indítás","Villanás elhalványulása","Gyors","Normál","Lassú","J-CLOCK telepítése","Koppints erre a gombra","Koppints ide: {x}","Már látsz Megosztás gombot? Kezdd ott.","Előbb nyisd meg a Safariban","Megnyitás a Safariban","Utána nyisd meg egyszer a Főképernyőről, amíg van internet.","Nyisd meg a böngésző menüjét","Fehér","Meleg","Borostyán","Narancs","Piros","Rózsaszín","Lila","Kék","Jég","Menta","Zöld","Sárga","Megosztás","Hozzáadás a Főképernyőhöz","Hozzáadás"],"ar":["الإعدادات","إغلاق","اللون","الخط","الوقت","التنبيهات","المزيد","الساعات والدقائق","الثواني","السطوع","الحجم","ملء الشاشة بالأرقام","سطر واحد بالعرض","بالعرض دائمًا","المنطقة الزمنية","تلقائي","الساعات","ضبط دقيق","مثل هاتفك","متقدم {n} ث","متأخر {n} ث","ابحث عن مدينة","لا توجد مدينة بهذا الاسم. جرّب أقرب مدينة كبيرة.","ثانية","دقيقة","ساعة","أوقاتي","إضافة وقت","وميض","اهتزاز","صوت","مستوى الصوت","إيقاف","قصير","طويل","هذا المتصفح لا يدعم الاهتزاز","هدوء ليلًا","إضاءة خافتة بلا وميض ولا صوت","إبقاء الشاشة مضاءة","حماية الشاشة","يحرّك الأرقام بضعة بكسلات","ملء الشاشة","تثبيت","إصدار جديد جاهز","تحديث","إعادة ضبط","رأس السنة","معاينة","ابدأ","تلاشي الوميض","سريع","عادي","بطيء","تثبيت J-CLOCK","اضغط على هذا الزر","اضغط على {x}","هل ترى زر المشاركة؟ ابدأ من هناك.","افتحه في Safari أولًا","فتح في Safari","ثم افتحه مرة من الشاشة الرئيسية وأنت متصل بالإنترنت.","افتح قائمة المتصفح","أبيض","دافئ","كهرماني","برتقالي","أحمر","وردي","بنفسجي","أزرق","جليدي","نعناعي","أخضر","أصفر","مشاركة","إضافة إلى الشاشة الرئيسية","إضافة"],"he":["הגדרות","סגירה","צבע","גופן","זמן","התראות","עוד","שעות, דקות","שניות","בהירות","גודל","מילוי המסך","שורה אחת לרוחב","תמיד לרוחב","אזור זמן","אוטומטי","שעות","כוונון עדין","כמו בטלפון","{n} שנ׳ קדימה","{n} שנ׳ אחורה","חיפוש עיר","אין עיר בשם הזה. כדאי לנסות את העיר הגדולה הקרובה.","שנייה","דקה","שעה","הזמנים שלי","הוספת שעה","הבזק","רטט","צליל","עוצמה","כבוי","קצר","ארוך","הדפדפן הזה לא יכול לרטוט","שקט בלילה","עמום, בלי הבזק ובלי צליל","להשאיר מסך דולק","הגנה על המסך","מזיז את הספרות בכמה פיקסלים","מסך מלא","התקנה","גרסה חדשה מוכנה","עדכון","איפוס","שנה חדשה","תצוגה מקדימה","התחלה","דעיכת ההבזק","מהירה","רגילה","איטית","התקנת J-CLOCK","הקישו על הכפתור הזה","הקישו על {x}","כבר רואים כפתור שיתוף? התחילו שם.","פתחו קודם ב-Safari","פתיחה ב-Safari","אחר כך פתחו פעם אחת ממסך הבית עם אינטרנט.","פתחו את תפריט הדפדפן","לבן","חם","ענבר","כתום","אדום","ורוד","סגול","כחול","קרח","מנטה","ירוק","צהוב","שתף","הוסף למסך הבית","הוסף"],"hi":["सेटिंग्स","बंद करें","रंग","फ़ॉन्ट","समय","संकेत","और","घंटे, मिनट","सेकंड","चमक","आकार","पूरी स्क्रीन भरें","आड़ा होने पर एक पंक्ति","हमेशा आड़ा","समय क्षेत्र","अपने आप","घंटे","बारीक समायोजन","आपके फ़ोन जैसा","{n} से. आगे","{n} से. पीछे","शहर खोजें","इस नाम का शहर नहीं मिला। पास का बड़ा शहर आज़माएँ।","सेकंड","मिनट","घंटा","मेरे समय","समय जोड़ें","फ़्लैश","कंपन","आवाज़","वॉल्यूम","बंद","छोटा","लंबा","यह ब्राउज़र कंपन नहीं कर सकता","रात में शांत","मंद, न फ़्लैश, न आवाज़","स्क्रीन चालू रखें","स्क्रीन बचाएँ","अंकों को कुछ पिक्सेल हिलाता है","फ़ुल स्क्रीन","इंस्टॉल करें","नया संस्करण तैयार है","अपडेट करें","रीसेट करें","नया साल","झलक","शुरू करें","फ़्लैश का मंद होना","तेज़","सामान्य","धीमा","J-CLOCK इंस्टॉल करें","यह बटन दबाएँ","{x} दबाएँ","शेयर बटन पहले से दिख रहा है? वहीं से शुरू करें।","पहले इसे Safari में खोलें","Safari में खोलें","फिर इंटरनेट रहते एक बार होम स्क्रीन से खोलें।","ब्राउज़र का मेन्यू खोलें","सफ़ेद","गर्म","एम्बर","नारंगी","लाल","गुलाबी","बैंगनी","नीला","बर्फ़","पुदीना","हरा","पीला","शेयर करें","होम स्क्रीन में जोड़ें","जोड़ें"],"id":["Pengaturan","Tutup","Warna","Huruf","Waktu","Tanda","Lainnya","Jam, menit","Detik","Kecerahan","Ukuran","Penuhi layar","Satu baris saat miring","Selalu miring","Zona waktu","Otomatis","Format jam","Setel halus","Sama dengan ponsel","{n} dtk lebih cepat","{n} dtk lebih lambat","Cari kota","Tidak ada kota dengan nama itu. Coba kota besar terdekat.","Detik","Menit","Jam","Waktu saya","Tambah waktu","Kilat","Getar","Suara","Volume","Mati","Pendek","Panjang","Browser ini tidak bisa bergetar","Tenang di malam hari","Redup, tanpa kilat, tanpa suara","Layar tetap menyala","Lindungi layar","Menggeser angka beberapa piksel","Layar penuh","Pasang","Versi baru sudah siap","Perbarui","Atur ulang","Tahun Baru","Coba","Mulai","Pudarnya kilat","Cepat","Normal","Lambat","Pasang J-CLOCK","Ketuk tombol ini","Ketuk {x}","Sudah melihat tombol Bagikan? Mulai dari sana.","Buka dulu di Safari","Buka di Safari","Lalu buka sekali dari Layar Utama saat ada internet.","Buka menu browser","Putih","Hangat","Kuning tua","Oranye","Merah","Merah muda","Ungu","Biru","Es","Mint","Hijau","Kuning","Bagikan","Tambah ke Layar Utama","Tambah"],"vi":["Cài đặt","Đóng","Màu","Phông chữ","Giờ","Tín hiệu","Thêm","Giờ, phút","Giây","Độ sáng","Cỡ","Lấp đầy màn hình","Một hàng khi xoay ngang","Luôn xoay ngang","Múi giờ","Tự động","Kiểu giờ","Tinh chỉnh","Giống điện thoại","nhanh {n} giây","chậm {n} giây","Tìm thành phố","Không có thành phố này. Hãy thử thành phố lớn gần nhất.","Giây","Phút","Giờ","Giờ của tôi","Thêm giờ","Nháy sáng","Rung","Âm thanh","Âm lượng","Tắt","Ngắn","Dài","Trình duyệt này không rung được","Yên tĩnh ban đêm","Mờ, không nháy, không tiếng","Giữ màn hình sáng","Bảo vệ màn hình","Dịch các số vài điểm ảnh","Toàn màn hình","Cài đặt ứng dụng","Đã có phiên bản mới","Cập nhật","Đặt lại","Năm mới","Xem thử","Bắt đầu","Độ mờ dần","Nhanh","Thường","Chậm","Cài J-CLOCK","Chạm vào nút này","Chạm vào {x}","Đã thấy nút Chia sẻ? Hãy bắt đầu từ đó.","Hãy mở trong Safari trước","Mở trong Safari","Sau đó mở một lần từ Màn hình chính khi có internet.","Mở menu trình duyệt","Trắng","Ấm","Hổ phách","Cam","Đỏ","Hồng","Tím","Xanh dương","Băng","Bạc hà","Xanh lá","Vàng","Chia sẻ","Thêm vào Màn hình chính","Thêm"],"th":["การตั้งค่า","ปิด","สี","แบบอักษร","เวลา","สัญญาณ","อื่น ๆ","ชั่วโมง นาที","วินาที","ความสว่าง","ขนาด","เต็มหน้าจอ","แถวเดียวเมื่อวางแนวนอน","แนวนอนเสมอ","เขตเวลา","อัตโนมัติ","ชั่วโมง","ปรับละเอียด","ตรงกับโทรศัพท์","เร็วกว่า {n} วินาที","ช้ากว่า {n} วินาที","ค้นหาเมือง","ไม่พบเมืองนี้ ลองเมืองใหญ่ที่ใกล้ที่สุด","วินาที","นาที","ชั่วโมง","เวลาของฉัน","เพิ่มเวลา","แฟลช","สั่น","เสียง","ระดับเสียง","ปิด","สั้น","ยาว","เบราว์เซอร์นี้สั่นไม่ได้","เงียบตอนกลางคืน","หรี่แสง ไม่มีแฟลช ไม่มีเสียง","เปิดหน้าจอค้างไว้","ถนอมหน้าจอ","ขยับตัวเลขเล็กน้อย","เต็มจอ","ติดตั้ง","มีเวอร์ชันใหม่แล้ว","อัปเดต","รีเซ็ต","ปีใหม่","ดูตัวอย่าง","เริ่ม","การจางของแฟลช","เร็ว","ปกติ","ช้า","ติดตั้ง J-CLOCK","แตะปุ่มนี้","แตะ {x}","เห็นปุ่มแชร์แล้วหรือยัง เริ่มจากตรงนั้นได้เลย","เปิดใน Safari ก่อน","เปิดใน Safari","จากนั้นเปิดหนึ่งครั้งจากหน้าจอโฮมขณะมีอินเทอร์เน็ต","เปิดเมนูเบราว์เซอร์","ขาว","อุ่น","อำพัน","ส้ม","แดง","ชมพู","ม่วง","น้ำเงิน","น้ำแข็ง","มินต์","เขียว","เหลือง","แชร์","เพิ่มไปยังหน้าจอโฮม","เพิ่ม"],"ja":["設定","閉じる","色","書体","時刻","お知らせ","その他","時・分","秒","明るさ","大きさ","画面いっぱい","横向きは1行","いつも横向き","タイムゾーン","自動","時間表示","微調整","スマホと同じ","{n}秒 進み","{n}秒 遅れ","都市を検索","その名前の都市はありません。近くの大きな都市で試してください。","秒","分","時","自分の時刻","時刻を追加","フラッシュ","振動","音","音量","オフ","短い","長い","このブラウザは振動できません","夜は静かに","暗くして、光も音もなし","画面をつけたまま","画面を保護","数字を少しだけ動かします","全画面","インストール","新しいバージョンがあります","更新","リセット","新年","試す","開始","フラッシュの消え方","速い","普通","ゆっくり","J-CLOCKをインストール","このボタンをタップ","{x}をタップ","共有ボタンが見えていたら、そこから始めてください。","まずSafariで開いてください","Safariで開く","そのあと、ネット接続中にホーム画面から一度開いてください。","ブラウザのメニューを開く","白","暖色","琥珀","オレンジ","赤","ピンク","紫","青","氷","ミント","緑","黄","共有","ホーム画面に追加","追加"],"ko":["설정","닫기","색상","글꼴","시간","알림","더 보기","시, 분","초","밝기","크기","화면 채우기","가로일 때 한 줄","항상 가로","시간대","자동","시간 표시","미세 조정","휴대폰과 같음","{n}초 빠름","{n}초 느림","도시 검색","그런 도시가 없습니다. 가까운 큰 도시로 찾아보세요.","초","분","시","내 시간","시간 추가","플래시","진동","소리","음량","끔","짧게","길게","이 브라우저는 진동할 수 없습니다","밤에는 조용히","어둡게, 플래시와 소리 없음","화면 켜두기","화면 보호","숫자를 몇 픽셀 옮깁니다","전체 화면","설치","새 버전이 준비되었습니다","업데이트","초기화","새해","미리 보기","시작","플래시 사라짐","빠르게","보통","느리게","J-CLOCK 설치","이 버튼을 탭하세요","{x} 탭하세요","공유 버튼이 이미 보이나요? 거기서 시작하세요.","먼저 Safari에서 여세요","Safari에서 열기","그런 다음 인터넷이 될 때 홈 화면에서 한 번 여세요.","브라우저 메뉴를 여세요","흰색","따뜻한 색","호박색","주황","빨강","분홍","보라","파랑","얼음","민트","초록","노랑","공유","홈 화면에 추가","추가"],"zh-Hans":["设置","关闭","颜色","字体","时间","提醒","更多","时、分","秒","亮度","大小","铺满屏幕","横放时一行","始终横向","时区","自动","小时制","微调","与手机相同","快 {n} 秒","慢 {n} 秒","搜索城市","没有这个城市，请试试最近的大城市。","秒","分","时","我的时间","添加时间","闪光","振动","声音","音量","关","短","长","此浏览器无法振动","夜间安静","变暗，不闪光，不出声","保持屏幕常亮","保护屏幕","将数字移动几个像素","全屏","安装","新版本已就绪","更新","重置","新年","预览","开始","闪光淡出","快","标准","慢","安装 J-CLOCK","轻点此按钮","轻点{x}","已经看到共享按钮？从那里开始。","请先在 Safari 中打开","在 Safari 中打开","然后在联网时从主屏幕打开一次。","打开浏览器菜单","白","暖色","琥珀","橙","红","粉","紫","蓝","冰","薄荷","绿","黄","共享","添加到主屏幕","添加"],"zh-Hant":["設定","關閉","顏色","字體","時間","提醒","更多","時、分","秒","亮度","大小","填滿螢幕","橫放時一行","永遠橫向","時區","自動","小時制","微調","與手機相同","快 {n} 秒","慢 {n} 秒","搜尋城市","沒有這個城市，請試試最近的大城市。","秒","分","時","我的時間","加入時間","閃光","震動","聲音","音量","關","短","長","此瀏覽器無法震動","夜間安靜","變暗，不閃光，不出聲","保持螢幕開啟","保護螢幕","將數字移動幾個像素","全螢幕","安裝","新版本已就緒","更新","重置","新年","預覽","開始","閃光淡出","快","標準","慢","安裝 J-CLOCK","點一下這個按鈕","點一下{x}","已經看到分享按鈕？從那裡開始。","請先在 Safari 中打開","在 Safari 中打開","然後在連線時從主畫面打開一次。","打開瀏覽器選單","白","暖色","琥珀","橙","紅","粉紅","紫","藍","冰","薄荷","綠","黃","分享","加入主畫面","加入"]};
 const $=id=>document.getElementById(id), KEY='j-clock-2';
-let S={...DEF};
-try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+/* The one principle for alerts: every moment has the same three things: flash, sound, vibration. */
+const MOMENTS=['s','m','q','h','own'];   // second, minute, 15 minutes, hour, my own times. Later ones are bigger.
+const quietAlert=()=>({f:'off',s:'off',v:'off'});
+const defaults=()=>({font:'clear',main:'#ffffff',sec:'#ffc46b',at:{main:0,sec:12},bright:100,scale:85,fit:'fit',land:'line',turn:'auto',hours:'24',zone:'auto',off:0,
+  al:{s:quietAlert(),m:{...quietAlert(),f:'1'},q:quietAlert(),h:{...quietAlert(),f:'3'},own:{...quietAlert(),f:'3'}},own:[],vol:80,fade:'600',
+  night:false,from:'22:00',to:'07:00',awake:true,shift:true});
+let S=defaults();
+try{
+  const old=JSON.parse(localStorage.getItem(KEY)||'{}'), al=S.al;
+  S={...S,...old};
+  S.al=Object.fromEntries(MOMENTS.map(m=>[m,{...al[m],...(old.al||{})[m]}]));
+  if(!old.al){   // settings from versions before 1.2
+    if(old.color&&old.color!=='#ffffff'){const p=({'#ffd9a0':12,'#ffb000':20,'#7cc4ff':77,'#ff3b30':38})[old.color]||0;S.at={main:p,sec:p};S.main=S.sec=null}
+    if(old.flashOn===false)for(const m of MOMENTS)S.al[m].f='off';
+  }
+}catch{S=defaults()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const font=()=>FONTS.find(f=>f.id===S.font)||FONTS[0];
-
-/* ---------- time zone ----------
-   'auto' follows the phone. The zone rules come from the phone too, so this works offline. */
-const COMMON=['UTC','America/Los_Angeles','America/New_York','America/Sao_Paulo','Europe/London','Europe/Copenhagen','Europe/Helsinki','Asia/Dubai','Asia/Kolkata','Asia/Bangkok','Asia/Singapore','Asia/Tokyo','Australia/Sydney'];
-let zoneFor='auto',zoneFmt=null;
-function useZone(){
-  zoneFor=S.zone;zoneFmt=null;
-  if(S.zone==='auto')return;
-  try{zoneFmt=new Intl.DateTimeFormat('en-GB',{timeZone:S.zone,hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'})}
-  catch{S.zone=zoneFor='auto'}   // this phone does not know that zone
-}
-function clockTime(sec){
-  const d=new Date(sec*1000);
-  if(zoneFor!==S.zone)useZone();
-  if(!zoneFmt)return [d.getHours(),d.getMinutes(),d.getSeconds()];
-  const p={};for(const x of zoneFmt.formatToParts(d))p[x.type]=+x.value;
-  return [p.hour%24,p.minute,p.second];
-}
-const cityOf=z=>z==='UTC'?'UTC':z.split('/').slice(1).reverse().join(', ').replace(/_/g,' ');
-function zoneNote(){
-  const z=S.zone==='auto'?undefined:S.zone, f=new Intl.DateTimeFormat('en-GB',{timeZone:z,timeZoneName:'shortOffset'});
-  const off=(f.formatToParts(new Date()).find(x=>x.type==='timeZoneName')||{}).value||'', here=f.resolvedOptions().timeZone||'UTC';
-  return (S.zone==='auto'?'From this device: '+cityOf(here.includes('/')?here:'UTC'):cityOf(S.zone))+(off==='GMT'?', UTC+0':off?', '+off.replace('GMT','UTC'):'');
-}
-function fillZones(){
-  let all=[];try{all=Intl.supportedValuesOf('timeZone')}catch{}
-  const groups={Common:COMMON};
-  for(const z of all)if(z.includes('/')&&!z.startsWith('Etc/'))(groups[z.split('/')[0]]||=[]).push(z);
-  if(S.zone!=='auto'&&!COMMON.includes(S.zone)&&!all.includes(S.zone))groups.Common=[...COMMON,S.zone];
-  $('zone').append(new Option('Automatic (from phone)','auto'));
-  for(const [name,zones] of Object.entries(groups)){
-    const g=document.createElement('optgroup');g.label=name;
-    for(const z of name==='Common'?zones:zones.sort((a,b)=>cityOf(a).localeCompare(cityOf(b))))g.append(new Option(cityOf(z),z));
-    $('zone').append(g);
+/* ---------- languages ----------
+   src/lang/words.txt, picked from the phone's own language list. English when we don't have it. */
+const LANG=(()=>{
+  for(const want of navigator.languages||[navigator.language||'en']){
+    const l=want.toLowerCase(), base=l.split('-')[0];
+    if(base==='zh')return /hant|tw|hk|mo/.test(l)?'zh-Hant':'zh-Hans';
+    const code={no:'nb',nn:'nb',iw:'he',in:'id'}[base]||base;
+    if(WORDS[code])return code;
   }
+  return 'en';
+})();
+const W=Object.fromEntries(WORDS.keys.map((k,i)=>[k,WORDS[LANG][i]]));
+document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'||LANG==='he'?'rtl':'ltr';
+const unit=(n,u)=>{try{return new Intl.NumberFormat(LANG,{style:'unit',unit:u,unitDisplay:'short'}).format(n)}catch{return n+' '+u}};
+/* ---------- colours ----------
+   One line of named colours. The slider glides between them and always says the name. */
+const STOPS=[[0,'#ffffff','white'],[12,'#ffc46b','warm'],[20,'#ffb000','amber'],[28,'#ff7a1a','orange'],[38,'#ff3b30','red'],[48,'#ff5fa8','pink'],[58,'#c07bff','purple'],[68,'#5b8cff','blue'],[77,'#5fd6ff','ice'],[86,'#3fe0a0','mint'],[94,'#7dff4d','green'],[100,'#ffee4d','yellow']];
+const PRESETS=[['Classic',0,12],['Ice',0,77],['Retro',20,20],['Night',38,38],['Matrix',94,0],['Candy',48,77]];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function colourAt(p){
+  let i=0;while(i<STOPS.length-2&&p>STOPS[i+1][0])i++;
+  const [a,ca]=STOPS[i],[b,cb]=STOPS[i+1],t=(p-a)/(b-a),x=rgb(ca),y=rgb(cb);
+  return '#'+x.map((v,k)=>Math.round(v+(y[k]-v)*t).toString(16).padStart(2,'0')).join('');
 }
+const colourName=p=>W[STOPS.reduce((a,b)=>Math.abs(b[0]-p)<Math.abs(a[0]-p)?b:a)[2]];
+function setColour(part,p){const near=STOPS.find(s=>Math.abs(s[0]-p)<=1);if(near)p=near[0];S.at[part]=p;S[part]=colourAt(p)}
+if(!S.main||!S.sec)for(const k of ['main','sec'])setColour(k,S.at[k]);
+/* ---------- time zones ----------
+   'auto' follows the phone. The zone rules come from the phone too, so this works offline. */
+const formats={};
+function zoneFormat(z){
+  if(!formats[z])formats[z]=new Intl.DateTimeFormat('en-GB',{timeZone:z==='auto'?undefined:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  return formats[z];
+}
+function dateIn(z,ms){const p={};for(const x of zoneFormat(z).formatToParts(ms))p[x.type]=+x.value;p.hour%=24;return p}
+/* the wall clock at a whole second: hour, minute, second, and the date */
+function wall(sec){
+  if(S.zone!=='auto')try{return dateIn(S.zone,sec*1000)}catch{S.zone='auto'}   // this phone does not know that zone
+  const d=new Date(sec*1000);
+  return {year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),hour:d.getHours(),minute:d.getMinutes(),second:d.getSeconds()};
+}
+const clockTime=sec=>{const w=wall(sec);return [w.hour,w.minute,w.second]};
+function offsetOf(z,ms=Date.now()){const p=dateIn(z,ms);return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-Math.floor(ms/1000)*1000)/60000)}
+const utc=m=>'UTC'+(m<0?'−':'+')+Math.floor(Math.abs(m)/60)+(m%60?':'+String(Math.abs(m)%60).padStart(2,'0'):'');
+const NEWNAME={Calcutta:'Kolkata',Katmandu:'Kathmandu',Saigon:'Ho Chi Minh City',Rangoon:'Yangon',Kiev:'Kyiv',Faeroe:'Faroe',Godthab:'Nuuk',Asmera:'Asmara',DumontDUrville:'Dumont d’Urville'};
+const cityOf=z=>z==='UTC'?z:z.split('/').slice(1).map(x=>NEWNAME[x]||x.replace(/_/g,' ')).reverse().join(', ');
+let zoneList=null;
+function zones(){
+  if(!zoneList){
+    let all=[];try{all=Intl.supportedValuesOf('timeZone')}catch{all=['America/Los_Angeles','America/New_York','America/Sao_Paulo','Europe/London','Europe/Copenhagen','Europe/Helsinki','Asia/Dubai','Asia/Kolkata','Asia/Bangkok','Asia/Singapore','Asia/Tokyo','Australia/Sydney']}
+    const now=Date.now();
+    zoneList=['UTC',...all.filter(z=>z.includes('/')&&!z.startsWith('Etc/'))].map(z=>({z,city:cityOf(z),min:offsetOf(z,now)})).sort((a,b)=>a.min-b.min||a.city.localeCompare(b.city));
+  }
+  return zoneList;
+}
+/* ---------- sound ----------
+   Made by the phone itself, no files. Every sound opens with its loudest point within about 5 ms: the ear
+   takes the first sharp edge as "now", so a soft start would feel late even when it is on time. */
+const SHORT=[['off'],['knock','Knock'],['tick','Soft tick'],['tock','Tick tock'],['wood','Wood'],['pop','Pop'],['drop','Drop'],['beep','Beep']];
+const LONG=[['off'],['pips','Countdown'],['knocks','Knock ×3'],['bell','Bell'],['chime','Chime'],['gong','Gong'],['bar','Marimba'],['double','Beep ×2']];
+const LEVEL=/*LEVEL*/{"knock":2.4,"tick":2.4,"tock":2.4,"wood":2.1,"pop":2.4,"drop":2.4,"beep":0.94,"bell":0.96,"chime":0.92,"gong":0.88,"bar":0.97,"knocks":2.4,"double":0.82,"beep2":0.82,"pip":1.19,"pips":0.74}/*LEVEL*/;   // makes every sound feel equally loud, measured by tools/levels.mjs
+let ac=null,master=null,bus=null,lift=1,odd=0;
+const loud=()=>Math.pow(S.vol/100,1.6)*.95;
+/* notes -> soft limit -> volume. The limit rounds off peaks above 1, adds no delay and lets the body of a sound be loud. */
+function wire(volume){
+  bus=ac.createWaveShaper();const c=new Float32Array(2049);for(let i=0;i<2049;i++)c[i]=Math.tanh((i/1024-1)*3)/Math.tanh(3);bus.curve=c;
+  const pre=ac.createGain();pre.gain.value=1/3;master=ac.createGain();master.gain.value=volume;
+  pre.connect(bus);bus.connect(master);master.connect(ac.destination);bus=pre;
+}
+function audio(){
+  if(!ac){
+    try{navigator.audioSession.type='playback'}catch{}   // iPhone: play even with the silent switch on
+    ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+    wire(loud());
+  }
+  if(ac.state!=='running')ac.resume().catch(()=>{});
+  return ac;
+}
+/* a note: jumps up at once, stays for `hold`, then fades over `len` */
+function note(t,f,len,v=1,{type='sine',to=f,hold=0}={}){
+  v*=lift;const o=ac.createOscillator(),g=ac.createGain(),rise=.0006;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to!==f)o.frequency.exponentialRampToValueAtTime(to,t+len*.6);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+rise);if(hold)g.gain.setValueAtTime(v,t+hold);
+  g.gain.exponentialRampToValueAtTime(.0008,t+hold+len);g.gain.linearRampToValueAtTime(0,t+hold+len+.01);
+  o.connect(g).connect(bus);o.start(t);o.stop(t+hold+len+.02);
+}
+/* a dry click, the sharp edge in front of a sound */
+function click(t,len,f,v){
+  v*=lift;const n=Math.ceil(ac.sampleRate*len*5),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let r=1;
+  for(let i=0;i<n;i++){r=r*16807%2147483647;d[i]=(r/1073741823-1)*Math.exp(-i/(ac.sampleRate*len))}
+  const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;q.Q.value=.8;g.gain.value=v;
+  s.connect(q).connect(g).connect(bus);s.start(t);
+}
+/* a round wooden note */
+const round=(t,f,len,v=1)=>{click(t,.002,2600,.9*v);note(t,f,len,.9*v);note(t,f*3.93,len*.2,.25*v)};
+const SOUND={
+  knock(t,v=1){click(t,.0022,3200,1.5*v);note(t,980,.042,.95*v,{type:'triangle',to:820});note(t,2150,.018,.5*v,{to:1900});note(t,560,.05,.4*v,{to:480})},
+  tick(t){click(t,.0015,5200,.8);note(t,2300,.05,.75,{type:'triangle',to:1500})},
+  tock(t){odd^=1;click(t,.0018,odd?4300:3300,.8);note(t,odd?1750:1250,.075,.85,{type:'triangle',to:odd?1300:950})},
+  wood(t){click(t,.002,2400,.9);note(t,920,.11,.95,{to:760});note(t,2480,.05,.45)},
+  pop(t){click(t,.0012,1800,.6);note(t,520,.065,1,{to:1050});note(t,1040,.025,.25,{to:1800})},
+  drop(t){click(t,.0012,2600,.5);note(t,620,.1,.95,{to:1400})},
+  beep(t){click(t,.001,3000,.3);note(t,1050,.03,.7,{hold:.06});note(t,3150,.02,.12,{hold:.04})},
+  bell(t){click(t,.0025,3500,.8);for(const [m,v,l] of [[1,1,1.8],[2.01,.5,1.2],[2.98,.32,.8],[4.2,.2,.5]])note(t,784*m,l,v*.7)},
+  chime(t){[783.99,659.25,523.25].forEach((f,i)=>round(t+i*.16,f,.8,[1,.5,.42][i]))},
+  gong(t){click(t,.004,1500,1.1);for(const [m,v,l] of [[1,1,3.2],[1.006,.6,3],[1.52,.6,2.4],[2.13,.45,1.9],[2.77,.35,1.3],[3.61,.25,.8]])note(t,392*m,l,v*.6)},
+  bar(t){[1046.5,783.99,1046.5].forEach((f,i)=>round(t+i*.13,f,.5,[1,.55,.6][i]))},
+  knocks(t){SOUND.knock(t);SOUND.knock(t+.15,.8);SOUND.knock(t+.3,.85)},
+  double(t){SOUND.beep2(t);SOUND.beep2(t+.16)},
+  beep2(t){click(t,.001,3000,.3);note(t,1320,.03,.8,{hold:.08})},
+  pip(t){round(t,659.25,.35)},
+  pips(t){round(t,1318.5,1.3);note(t,659.25,1.1,.5)}
+};
+const play=(name,t)=>{lift=LEVEL[name]||1;SOUND[name](t)};
+/* When does the sound at `ms` (page clock) have to start? The delay of the speaker, also a Bluetooth one, is taken out. */
+function audioTime(ms){
+  const now=performance.now();
+  try{const o=ac.getOutputTimestamp();if(o.performanceTime>0&&o.contextTime>0&&now-o.performanceTime<1000)return o.contextTime+(ms-o.performanceTime)/1000}catch{}
+  return ac.currentTime+(ms-now)/1000-(ac.outputLatency||ac.baseLatency||0);
+}
+/* let people hear what they pick */
+function tryOut(name){
+  if(name==='off')return;const t=audio().currentTime+.02;
+  if(name==='pips'){for(let i=0;i<5;i++)play('pip',t+i*.5);play('pips',t+2.5)}
+  else if(SHORT.some(s=>s[0]===name))for(let i=0;i<3;i++)play(name,t+i*.5);
+  else play(name,t);
+}
+/* ---------- alerts ----------
+   Which moments does a second belong to, and what do they do? When several meet (15:00 is also a minute),
+   the biggest moment that has something set wins, separately for flash, sound and vibration. */
+const minutesOf=s=>{const [h,m]=s.split(':');return h*60+ +m};
+function quiet([h,m]){
+  if(!S.night)return false;
+  const now=h*60+m,a=minutesOf(S.from),b=minutesOf(S.to);
+  return a<b?now>=a&&now<b:now>=a||now<b;
+}
+function alertsAt(sec){
+  const [h,m,s]=clockTime(sec), out={f:'off',s:'off',v:'off'};
+  if(quiet([h,m]))return out;
+  const hm=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  const is={s:true,m:s===0,q:s===0&&m%15===0,h:s===0&&m===0,own:s===0&&S.own.includes(hm)};
+  for(const k of MOMENTS)if(is[k])for(const c of ['f','s','v'])if(S.al[k][c]!=='off'){out[c]=S.al[k][c];if(c==='f')out.fast=k==='s'}
+  return out;
+}
+/* 'Countdown' also plays in the five seconds before */
+function soundAt(sec){
+  const a=alertsAt(sec).s;
+  if(a==='pips')return a;
+  for(let i=1;i<=5;i++)if(alertsAt(sec+i).s==='pips')return 'pip';
+  return a;
+}
+let running=null;
+/* n flashes, 0.6 s apart: under the limit of 3 per second that is safe for people with epilepsy */
+function flash(n=1,fast=false){
+  const fade=fast?220:+S.fade,hold=70,gap=600,frames=[],last=(n-1)*gap,total=last+hold+fade;
+  for(let i=0;i<n;i++){
+    const t=i*gap,end=i===n-1?t+hold+fade:t+Math.min(hold+fade,gap-90);
+    frames.push({opacity:1,offset:t/total,easing:'step-end'},{opacity:1,offset:(t+hold)/total,easing:'cubic-bezier(.2,.6,.3,1)'},{opacity:0,offset:end/total,easing:'step-end'});
+  }
+  if(running)running.cancel();
+  running=$('flash').animate(frames,{duration:total});
+}
+const buzz=v=>{if(v!=='off'&&navigator.vibrate)try{navigator.vibrate(v==='long'?500:60)}catch{}};
 
+/* Sound and vibration are booked just before their second. The motor needs a moment to spin up, so it starts 25 ms early. */
+let booked=0;
+function book(){
+  if(document.hidden)return;
+  const now=Date.now()+S.off, next=Math.floor(now/1000)+1, wait=next*1000-now;
+  if(next===booked||wait>650)return;
+  booked=next;
+  const v=party?partyBuzz(next):alertsAt(next).v, s=party?partySound(next):soundAt(next);
+  if(v!=='off')setTimeout(()=>buzz(v),Math.max(0,wait-25));
+  if(s!=='off'&&ac&&ac.state==='running'){const t=audioTime(performance.now()+wait);if(t>ac.currentTime-.03)for(const x of [].concat(s))play(x,Math.max(t,ac.currentTime))}
+}
+setInterval(book,100);
+const wantsSound=()=>MOMENTS.some(m=>S.al[m].s!=='off');
 /* ---------- face ---------- */
-const NS='http://www.w3.org/2000/svg', face=$('face'), group=face.appendChild(document.createElementNS(NS,'g'));
+const NS='http://www.w3.org/2000/svg', face=$('face');
+const make=(p,n)=>p.appendChild(document.createElementNS(NS,n));
+const group=make(face,'g');
 // Unlit segments behind the Digital font, like a real LCD
-const ghosts=Array.from({length:6},()=>{const p=group.appendChild(document.createElementNS(NS,'path'));p.setAttribute('opacity','.07');return p});
-const cells=Array.from({length:6},()=>group.appendChild(document.createElementNS(NS,'path')));
+const ghosts=Array.from({length:6},()=>{const p=make(group,'path');p.setAttribute('opacity','.07');return p});
+const cells=Array.from({length:6},()=>make(group,'path'));
+const mark=make(group,'rect');mark.setAttribute('fill','#fff');   // shows which numbers you are colouring
 const cur=Array(6).fill('');
-let shiftStep=0;
+let shiftStep=0,marking='';
+/* the free area, with equal margins so a camera notch never pushes the clock off centre */
+function area(){
+  const fw=face.clientWidth,fh=face.clientHeight,turned=S.turn==='side'&&innerHeight>innerWidth,p=getComputedStyle($('safe'));
+  let [t,r,b,l]=['Top','Right','Bottom','Left'].map(s=>parseFloat(p['padding'+s])||0),A=fw,H=fh;
+  if(turned){[A,H]=[fh,fw];[t,r,b,l]=[r,b,l,t]}
+  t=b=Math.max(t,b);l=r=Math.max(l,r);
+  const m=Math.min(A,H)*.025+(S.shift?5:0);
+  return {x:l+m,y:t+m,w:A-l-r-2*m,h:H-t-b-2*m,wide:turned||innerWidth>innerHeight,turn:turned?`translate(${fw} 0) rotate(90)`:''};
+}
 function layout(){
-  const f=font(),fw=face.clientWidth,fh=face.clientHeight,turned=S.turn==='side'&&innerHeight>innerWidth,p=getComputedStyle($('safe'));
-  let [t,r,b,l]=['Top','Right','Bottom','Left'].map(s=>parseFloat(p['padding'+s])||0);
-  let W=fw,H=fh;
-  if(turned){[W,H]=[fh,fw];[t,r,b,l]=[r,b,l,t]}
-  t=b=Math.max(t,b);l=r=Math.max(l,r);   // equal margins, so a camera notch never pushes it off centre
-  group.setAttribute('transform',turned?`translate(${fw} 0) rotate(90)`:'');
-  const m=Math.min(W,H)*.025+(S.shift?5:0);
-  const aw=W-l-r-2*m, ah=H-t-b-2*m, line=S.land==='line'&&(turned||innerWidth>innerHeight), k=S.scale/100;
+  const f=font(),a=area(),line=S.land==='line'&&a.wide,k=S.scale/100;
+  group.setAttribute('transform',a.turn);
   const cols=line?3:1, rows=line?1:3, gx=.07, G=.22, gyMin=.075, cw=f.w/1000;
   const uw=cols*(2*cw+gx)+(cols-1)*G, uh=rows+(rows-1)*gyMin;   // size in digit heights
-  let sy=Math.min(aw/uw,ah/uh), sx=sy;
-  if(S.fit==='fill'){sx=aw/uw;sy=ah/uh}
+  let sy=Math.min(a.w/uw,a.h/uh), sx=sy;
+  if(S.fit==='fill'){sx=a.w/uw;sy=a.h/uh}
   sx*=k;sy*=k;
-  const gy=rows>1?Math.min((ah-rows*sy)/(rows-1),Math.max(gyMin,.2)*sy):0;
+  const gy=rows>1?Math.min((a.h-rows*sy)/(rows-1),Math.max(gyMin,.2)*sy):0;
   const [dx,dy]=S.shift?[[0,0],[4,2],[1,4],[-4,1],[-2,-4],[3,-3]][shiftStep%6]:[0,0];
-  const x0=l+m+(aw-uw*sx)/2+dx, y0=t+m+(ah-rows*sy-(rows-1)*gy)/2+dy;
+  const x0=a.x+(a.w-uw*sx)/2+dx, y0=a.y+(a.h-rows*sy-(rows-1)*gy)/2+dy, pos=[];
   cells.forEach((c,i)=>{
-    const g=i>>1,x=x0+(line?g*(2*cw+gx+G):0)*sx+(i%2)*(cw+gx)*sx, y=y0+(line?0:g*(sy+gy));
+    const g=i>>1,x=x0+(line?g*(2*cw+gx+G):0)*sx+(i%2)*(cw+gx)*sx, y=y0+(line?0:g*(sy+gy));pos[i]=[x,y];
     const at=`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(sx/1000).toFixed(6)} ${(sy/1000).toFixed(6)})`;
-    c.setAttribute('transform',at);ghosts[i].setAttribute('transform',at);ghosts[i].setAttribute('d',f.id==='digital'?f.d[8]:'');
+    for(const p of [c,ghosts[i]]){p.setAttribute('transform',at);p.setAttribute('fill',i>3?S.sec:S.main)}
+    ghosts[i].setAttribute('d',f.id==='digital'?f.d[8]:'');
   });
+  mark.style.display=marking?'':'none';
+  if(marking){
+    const [a0,b0]=marking==='sec'?[4,5]:[0,3],w=5,right=pos[b0][0]+cw*sx,down=pos[b0][1]+sy,o=.09*sy;
+    const r=line?[pos[a0][0],down+o,right-pos[a0][0],w]:[pos[a0][0]-o-w,pos[a0][1],w,down-pos[a0][1]];
+    ['x','y','width','height'].forEach((n,i)=>mark.setAttribute(n,r[i].toFixed(1)));mark.setAttribute('rx',w/2);
+  }
+  if(party)partyLayout();
 }
 function draw(sec){
+  if(!party)partyWatch(sec);
+  group.style.display=party?'none':'';
+  if(party){partyDraw(sec);return}
   let [h,m,s]=clockTime(sec);
+  face.style.opacity=quiet([h,m])?Math.min(.3,S.bright/100):S.bright/100;
   if(S.hours==='12')h=h%12||12;
   const n=v=>String(v).padStart(2,'0'), str=n(h)+n(m)+n(s), g=font().d;
   for(let i=0;i<6;i++)if(cur[i]!==str[i]){cur[i]=str[i];cells[i].setAttribute('d',g[+str[i]])}
 }
 function redraw(){cur.fill('');layout();if(shown!==null)draw(shown)}
+/* ---------- New Year ----------
+   Counts down to the next 1 January in the chosen time zone. The last ten seconds fill the screen, then the
+   year and fireworks. It starts by itself in the last ten seconds of the year if the clock is open. */
+let party=null;
+const stage=make(face,'g');stage.style.display='none';
+const digits=Array.from({length:7},()=>make(stage,'path')), labels=Array.from({length:4},()=>{const t=make(stage,'text');t.setAttribute('font-weight','700');return t});
+function newYearAfter(sec){
+  const local=s=>{const w=wall(s);return Date.UTC(w.year,w.month-1,w.day,w.hour,w.minute,w.second)/1000};
+  const year=wall(sec).year+1, goal=Date.UTC(year,0,1)/1000;
+  let at=sec+goal-local(sec);at+=goal-local(at);   // again, in case summer time ends in between
+  return {at,year};
+}
+function startParty(kind){
+  audio();
+  const now=Math.floor((Date.now()+S.off)/1000), n=newYearAfter(now);
+  party={kind,year:n.year,at:kind==='preview'?now+11:n.at};
+  openParty();
+}
+function openParty(){stage.style.display='';booked=0;for(const b of document.querySelectorAll('.party'))b.classList.add('on');redraw()}
+function endParty(){
+  if(!party)return;
+  party=null;stage.style.display='none';booked=0;stopFireworks();for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
+}
+function partyWatch(sec){
+  const w=wall(sec);
+  if(w.month===12&&w.day===31&&w.hour===23&&w.minute===59&&w.second>=50&&!quiet([w.hour,w.minute])){
+    party={kind:'auto',year:w.year+1,at:sec+60-w.second};
+    setTimeout(openParty);
+  }
+}
+const two=n=>String(n).padStart(2,'0');
+function partyDraw(sec){
+  const left=party.at-sec;
+  face.style.opacity=S.bright/100;
+  if(left<(party.kind==='preview'?-12:-60)){setTimeout(endParty);return}
+  if(left<=0){party.rows=[String(party.year).slice(0,2),String(party.year).slice(2)];party.units=[]}
+  else if(left<=10){party.rows=[String(left)];party.units=[]}
+  else{
+    const d=Math.floor(left/86400),h=Math.floor(left/3600)%24,m=Math.floor(left/60)%60;
+    party.rows=d?[String(d),two(h),two(m)]:[two(h),two(m),two(left%60)];
+    party.units=d?[unit(d,'day'),unit(h,'hour'),unit(m,'minute')]:[unit(h,'hour'),unit(m,'minute'),unit(left%60,'second')];
+    party.units=party.units.map(u=>u.replace(/[\d\u0660-\u0669\u0966-\u096f]+/g,'').trim());   // only the word, the number is already there
+  }
+  partyLayout();
+  if(left===0){flash(3);fireworks()}
+}
+function partyLayout(){
+  if(!party.rows)return;
+  const f=font(),a=area(),rows=party.rows,big=rows.length<3,n=rows.length,cw=f.w/1000,gx=.07,wide=a.wide&&n>1,gap=.2;
+  stage.setAttribute('transform',a.turn);
+  const word=party.units.length?.3:0, title=big?0:.42;                    // sizes in digit heights
+  const widths=rows.map(r=>r.length*cw+(r.length-1)*gx), uw=wide?widths.reduce((x,y)=>x+y)+(n-1)*.3:Math.max(...widths), uh=(wide?1:n+(n-1)*gap)+(wide?word:0)+title+(wide?0:word*n);
+  const s=Math.min(a.w/uw,a.h/uh)*(big?1:S.scale/100);
+  let x=a.x+(a.w-uw*s)/2, y=a.y+(a.h-uh*s)/2+title*s, k=0;
+  const write=(i,text,tx,ty,size)=>{const t=labels[i];t.textContent=text;t.setAttribute('x',tx);t.setAttribute('y',ty);t.setAttribute('font-size',size);t.setAttribute('text-anchor','middle');t.setAttribute('fill','#c4c4c4')};
+  labels.forEach(t=>t.textContent='');
+  if(title)write(3,party.year,a.x+a.w/2,y-.14*s,.26*s);
+  rows.forEach((r,i)=>{
+    const colour=(big?n===1||i===1:i===2)?S.sec:S.main, rx=wide?x:a.x+(a.w-widths[i]*s)/2;
+    [...r].forEach((c,j)=>{const p=digits[k++];p.setAttribute('d',f.d[+c]);p.setAttribute('fill',colour);p.setAttribute('transform',`translate(${rx+j*(cw+gx)*s} ${y}) scale(${s/1000})`)});
+    if(word)write(i,party.units[i],rx+widths[i]*s/2,y+1.22*s,.17*s);
+    if(wide)x+=(widths[i]+.3)*s;else y+=(1+gap+word)*s;
+  });
+  while(k<digits.length)digits[k++].setAttribute('d','');
+}
+const partySound=sec=>{const left=party.at-sec;return left===0?['pips','gong']:left>0&&left<=10?'pip':'off'};
+const partyBuzz=sec=>{const left=party.at-sec;return left===0?'long':left>0&&left<=10?'short':'off'};
+/* the button shows from 26 December */
+function partyButton(){const w=wall(Math.floor(Date.now()/1000));$('party').hidden=!(party||(w.month===12&&w.day>=26))}
+
+/* fireworks: simple dots with gravity on a canvas, 400 at most */
+let sky=0;
+function stopFireworks(){cancelAnimationFrame(sky);sky=0;$('sky').hidden=true}
+function fireworks(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('sky'),x=c.getContext('2d'),r=Math.min(2,devicePixelRatio||1);c.hidden=false;
+  let dots=[],next=0,last=performance.now();
+  const step=now=>{
+    const w=c.clientWidth,h=c.clientHeight,dt=Math.min(.05,(now-last)/1000);last=now;
+    if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+    if(now>next&&dots.length<330){
+      next=now+260+Math.random()*420;
+      const cx=w*(.12+Math.random()*.76),cy=h*(.1+Math.random()*.5),col=STOPS[Math.floor(Math.random()*STOPS.length)][1],v=Math.min(w,h)*(.45+Math.random()*.4);
+      for(let i=0;i<64;i++){const a=i/64*6.283+Math.random()*.1,u=v*(.35+.65*Math.sqrt(Math.random()));dots.push({x:cx,y:cy,vx:Math.cos(a)*u,vy:Math.sin(a)*u,t:0,life:1+Math.random()*.7,col})}
+    }
+    x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,w,h);x.lineCap='round';x.lineWidth=3;
+    dots=dots.filter(d=>(d.t+=dt)<d.life);
+    for(const d of dots){
+      const px=d.x,py=d.y,drag=Math.pow(.18,dt);d.vx*=drag;d.vy=d.vy*drag+h*.22*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;
+      x.globalAlpha=Math.max(0,1-d.t/d.life);x.strokeStyle=d.col;x.beginPath();x.moveTo(px-d.vx*.018,py-d.vy*.018);x.lineTo(d.x,d.y);x.stroke();
+    }
+    x.globalAlpha=1;sky=requestAnimationFrame(step);
+  };
+  stopFireworks();c.hidden=false;sky=requestAnimationFrame(step);
+}
 
 /* ---------- time ----------
    Sleep until just before the next second, then follow the display frame by frame and draw in
@@ -211,143 +498,44 @@ function frame(ts){
   const onGlass=Date.now()+S.off-(performance.now()-ts)+period;
   const sec=Math.floor((onGlass+period/2)/1000);
   if(sec!==shown){
-    const newMinute=shown!==null&&sec>shown&&sec-shown<3&&Math.floor(sec/60)!==Math.floor(shown/60);
+    const live=shown!==null&&sec>shown&&sec-shown<3, newMinute=live&&Math.floor(sec/60)!==Math.floor(shown/60);
     shown=sec;draw(sec);
-    if(newMinute){if(S.flashOn)flash();if(S.shift){shiftStep++;layout()}}
+    if(live&&!party){const a=alertsAt(sec);if(a.f!=='off')flash(+a.f,a.fast)}
+    if(newMinute&&S.shift){shiftStep++;layout()}
     const wait=(sec+1)*1000-(Date.now()+S.off)-90;
     if(wait>0){timer=setTimeout(()=>{raf=requestAnimationFrame(frame)},wait);return}
   }
   raf=requestAnimationFrame(frame);
 }
 function kick(){clearTimeout(timer);cancelAnimationFrame(raf);raf=requestAnimationFrame(frame)}
-let fl;
-function flash(){
-  const T=+S.fade,hold=70;if(fl)fl.cancel();
-  fl=$('flash').animate([{opacity:1,offset:0},{opacity:1,offset:hold/(T+hold),easing:'cubic-bezier(.2,.6,.3,1)'},{opacity:0,offset:1}],{duration:T+hold});
-}
 
 /* ---------- keep screen on ---------- */
 let lock=null,asking=false;
 async function awake(){
-  const s=$('awakeS');
-  if(!S.awake){if(lock){const l=lock;lock=null;l.release()}s.textContent='Your phone may go to sleep';return}
-  if(!('wakeLock' in navigator)){s.textContent='This browser can’t do it. Turn off auto-lock in your phone settings.';return}
-  if(lock||asking||document.visibilityState!=='visible')return;
+  if(!S.awake){if(lock){const l=lock;lock=null;l.release()}return}
+  if(!('wakeLock' in navigator)||lock||asking||document.hidden)return;
   asking=true;
   try{
     const l=await navigator.wakeLock.request('screen');
     if(!S.awake){l.release();return}
-    lock=l;s.textContent='On now';
-    l.addEventListener('release',()=>{if(lock===l){lock=null;if(S.awake)s.textContent='Paused. Tap the screen to restart it.';setTimeout(awake,500)}});
-  }catch{s.textContent='Blocked right now. Low battery mode can cause this.'}
+    lock=l;
+    l.addEventListener('release',()=>{if(lock===l){lock=null;setTimeout(awake,500)}});
+  }catch{}   // low battery mode can refuse it; the next tap asks again
   finally{asking=false}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){shown=null;kick();awake()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){shown=null;kick();awake()}});
 addEventListener('pageshow',()=>{shown=null;kick();awake()});
-
-/* ---------- settings ---------- */
-function apply(){
-  face.style.setProperty('--ink',S.color);face.style.opacity=S.bright/100;
-  document.querySelectorAll('[data-k]').forEach(s=>[...s.children].forEach(b=>b.setAttribute('aria-checked',b.dataset.v===S[s.dataset.k])));
-  [...$('fonts').children].forEach(b=>b.setAttribute('aria-checked',b.dataset.v===font().id));
-  for(const k of ['flashOn','awake','shift'])$(k).checked=S[k];
-  if(zoneFor!==S.zone)useZone();
-  $('zone').value=S.zone;
-  $('bright').value=S.bright;$('scale').value=S.scale;$('scaleO').textContent=S.scale+'%';$('fadeRow').hidden=!S.flashOn;
-  $('off').textContent=(S.off>0?'+':S.off<0?'−':'')+Math.abs(S.off/1000).toFixed(1)+' s';
-  redraw();awake();
-}
-const set=(k,v,retime)=>{S[k]=v;save();apply();if(retime){shown=null;kick()}};
-document.querySelectorAll('[data-k]').forEach(s=>{
-  const k=s.dataset.k;s.setAttribute('role','radiogroup');s.setAttribute('aria-label',s.previousElementSibling.textContent);
-  for(const [v,t] of OPTS[k]){const b=document.createElement('button');b.textContent=t;b.dataset.v=v;b.setAttribute('role','radio');b.onclick=()=>set(k,v);s.append(b)}
-});
-for(const f of FONTS){
-  const b=document.createElement('button');b.dataset.v=f.id;b.setAttribute('role','radio');b.onclick=()=>set('font',f.id);
-  b.innerHTML=`<svg viewBox="0 0 ${2*f.w+70} 1000" aria-hidden="true"><path d="${f.d[2]}"/><path transform="translate(${f.w+70})" d="${f.d[5]}"/></svg>${f.name}`;
-  $('fonts').append(b);
-}
-for(const k of ['flashOn','awake','shift'])$(k).onchange=e=>set(k,e.target.checked);
-$('bright').oninput=e=>set('bright',+e.target.value);
-$('scale').oninput=e=>set('scale',+e.target.value);
-$('less').onclick=()=>set('off',Math.max(-60000,S.off-100),1);
-$('more').onclick=()=>set('off',Math.min(60000,S.off+100),1);
-fillZones();
-$('zone').onchange=e=>{set('zone',e.target.value);$('zoneS').textContent=zoneNote()};
-$('test').onclick=flash;
-$('reset').onclick=()=>{S={...DEF};save();apply();$('zoneS').textContent=zoneNote();shown=null;kick()};
-
-const root=document.documentElement;
-const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const enter=root.requestFullscreen||root.webkitRequestFullscreen, leave=document.exitFullscreen||document.webkitExitFullscreen;
-const fsOK=!!enter&&(document.fullscreenEnabled||document.webkitFullscreenEnabled);
-async function full(){
-  if(fsOn()){leave.call(document);return}
-  try{await enter.call(root,{navigationUI:'hide'})}catch{noFull()}
-}
-function noFull(){
-  $('fsS').textContent=embedded?'This preview blocks it. Open the clock in your browser.':'Install the app to get full screen on this phone.';
-  $('fsS').hidden=false;$('fs').hidden=$('fsB').hidden=true;
-}
-const embedded=self!==top;
-if(matchMedia('(display-mode:fullscreen)').matches||navigator.standalone===true)$('fsRow').hidden=$('fsB').hidden=true;
-else if(!fsOK)noFull();
-$('fs').onclick=$('fsB').onclick=full;
-for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{$('fs').textContent=fsOn()?'Turn off':'Turn on';$('fsB').setAttribute('aria-label',fsOn()?'Leave full screen':'Full screen')});
-
-let idle;
-function wake(ms=2500){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if($('sheet').hidden)document.body.classList.add('idle')},ms)}
-function openS(help){$('zoneS').textContent=zoneNote();document.body.classList.add('set');$('sheet').hidden=$('scrim').hidden=false;$('bar').hidden=true;$('how').hidden=!help;$('sheet').scrollTop=0;$('done').focus({preventScroll:true})}
-function closeS(){document.body.classList.remove('set');$('sheet').hidden=$('scrim').hidden=true;$('bar').hidden=false;wake()}
-$('open').onclick=()=>openS(false);$('done').onclick=$('scrim').onclick=closeS;
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeS();else wake()});
-addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
-addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='mouse'&&e.target.closest('#face')&&!document.body.classList.contains('idle'))document.body.classList.add('idle');else wake();
-  awake();
-});
-
-/* ---------- install ---------- */
-const installed=()=>navigator.standalone===true||['standalone','fullscreen'].some(m=>matchMedia(`(display-mode:${m})`).matches&&!fsOn());
-const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const droid=/Android/.test(navigator.userAgent), online=/^https?:/.test(location.protocol)&&!embedded;
-const device=iOS?(/iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'?'iPad':'iPhone'):droid?'Android':'';
-const btns=document.querySelectorAll('.install');let prompt=null;
-const showInstall=on=>{btns.forEach(b=>b.hidden=!on);$('insRow').hidden=!on};
-$('insT').textContent=device?'Install on '+device:'Install app';
-btns[0].setAttribute('aria-label',$('insT').textContent);
-showInstall(!installed());
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;showInstall(true)});
-addEventListener('appinstalled',()=>{showInstall(false);prompt=null});
-async function install(){
-  if(prompt){const p=prompt;prompt=null;p.prompt();await p.userChoice;return}
-  const safari=!/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
-  const steps=!online?['Put the clock online first. Phones can’t install it from a file or a preview.','Open its web link on this phone','Tap this button again']
-    :iOS?[...(safari?[]:['Open this page in Safari']),'Tap the three dots, then Share. If there are no dots, tap the Share icon.','Tap Add to Home Screen, then Add','Open it once from the home screen while you have internet. After that it works without.']
-    :droid?['Open this page in Chrome','Tap the three dots at the top','Tap Install app or Add to Home screen']
-    :['Open the browser menu','Choose Install J-CLOCK. In Safari on Mac: Share, then Add to Dock.'];
-  $('howT').textContent=device?'Install on '+device:'Install app';
-  $('howL').innerHTML=steps.map(t=>`<li>${t}</li>`).join('');
-  openS(true);
-}
-btns.forEach(b=>b.onclick=install);
 
 /* ---------- updates ----------
    The worker (see tools/worker.mjs) downloads a new version in the background and keeps it aside.
    Nothing changes until the person taps Update. Without internet every check just fails quietly. */
-const BUILD='1.1.0-e71851258c1ce8c5', VERSION='1.1.0';
-const upd=document.querySelectorAll('.update');
-let reg=null,fresh=null,applying=false;
-$('ver').textContent='J-CLOCK '+VERSION;
-function ask(w){if(w)w.postMessage('version')}
-function askAll(){if(reg){ask(reg.active);ask(reg.waiting)}}
-function check(){if(reg&&navigator.onLine)reg.update().catch(()=>{});askAll()}
-function offer(w){
-  const first=!fresh;fresh=w;
-  upd.forEach(b=>b.hidden=false);$('updRow').hidden=false;
-  if(first)wake(7000);
-}
-upd.forEach(b=>b.onclick=()=>{if(!fresh||applying)return;applying=true;fresh.postMessage('apply')});
+const BUILD='1.2.0-f54389af087771b2', VERSION='1.2.0';
+let reg=null,fresh=null,applying=false,ready=false;
+const ask=w=>{if(w)w.postMessage('version')};
+function check(){if(!reg)return;if(navigator.onLine)reg.update().catch(()=>{});ask(reg.active);ask(reg.waiting)}
+function offer(w){const first=!fresh;fresh=w;$('update').hidden=false;if(!$('sheet').hidden)render();if(first)wake(7000)}
+function applyUpdate(){if(!fresh||applying)return;applying=true;fresh.postMessage('apply')}
+$('update').onclick=applyUpdate;$('update').setAttribute('aria-label',W.update);
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
   const sw=navigator.serviceWorker;
   sw.addEventListener('message',e=>{
@@ -360,14 +548,213 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
     r.addEventListener('updatefound',()=>{const w=r.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')ask(w)})});
     check();
   }).catch(()=>{});
-  sw.ready.then(()=>{$('ver').textContent='J-CLOCK '+VERSION+', ready offline';if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})});
+  sw.ready.then(()=>{ready=true;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
   addEventListener('online',check);
   setInterval(check,6*3600*1000);   // a clock can stay open for weeks
 }
 
+/* ---------- settings ----------
+   Five tabs. Every change shows on the clock above right away. */
+const ICON={
+  colour:'<path d="M12 3s6.500 7 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 10 12 3 12 3z"/>',
+  font:'<path d="M4 7l3-2v14M12 8a3.500 3.500 0 0 1 7 0c0 4-7 7-7 11h8"/>',
+  time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+  alerts:'<path d="M13 2 5 14h6l-1 8 8-12h-6z"/>',
+  more:'<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/>'
+};
+const TABS=Object.keys(ICON);
+let tab='colour',part='sec',moment='m';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const pick=(act,options,now,cls='seg')=>`<div class="${cls}" role="radiogroup">${options.map(([v,t])=>`<button role="radio" data-do="${act}" data-v="${v}" aria-checked="${String(now)===String(v)}">${t}</button>`).join('')}</div>`;
+const row=(text,small,control)=>`<div class="row"><span>${esc(text)}${small?`<small>${esc(small)}</small>`:''}</span>${control}</div>`;
+const toggle=(act,text,small,on)=>`<label class="row"><span>${esc(text)}${small?`<small>${esc(small)}</small>`:''}</span><input class="sw" type="checkbox" data-do="${act}" ${on?'checked':''}></label>`;
+const slider=(act,text,value,min,label,style='')=>`<div class="lab"><span>${esc(text)}</span><output id="o-${act}">${esc(label)}</output></div><input type="range" dir="ltr" data-do="${act}" aria-label="${esc(text)}" min="${min}" max="100" value="${value}" style="${style}">`;
+const button=(act,text,cls='')=>`<button class="b ${cls}" data-do="${act}">${esc(text)}</button>`;
+const tuneText=()=>S.off?W[S.off>0?'ahead':'behind'].replace('{n}',new Intl.NumberFormat(LANG,{minimumFractionDigits:1,maximumFractionDigits:1}).format(Math.abs(S.off/1000))):W.same;
+const rail=`background:linear-gradient(90deg,${STOPS.map(([p,c])=>`${c} calc(17px + (100% - 34px)*${p/100})`).join(',')})`;
+const VIEW={
+  colour:()=>`<div class="pre">${PRESETS.map(([n,a,b],i)=>`<button data-do="preset" data-v="${i}" aria-pressed="${S.at.main===a&&S.at.sec===b}"><i style="background:linear-gradient(${colourAt(a)} 64%,#000 64% 69%,${colourAt(b)} 69%)"></i>${n}</button>`).join('')}</div>`
+    +pick('part',[['main',`<i class="dot" style="background:${S.main}"></i>${esc(W.hm)}`],['sec',`<i class="dot" style="background:${S.sec}"></i>${esc(W.seconds)}`]],part)
+    +slider('colour',W.colour,S.at[part],0,colourName(S.at[part]),`--c:${S[part]};${rail}`)+slider('bright',W.brightness,S.bright,15,S.bright+'%'),
+  font:()=>`<div class="fonts" role="radiogroup">${FONTS.map(f=>`<button role="radio" data-do="font" data-v="${f.id}" aria-checked="${font().id===f.id}"><svg viewBox="0 0 ${2*f.w+70} 1000" aria-hidden="true"><path d="${f.d[2]}"/><path transform="translate(${f.w+70})" d="${f.d[5]}"/></svg>${f.name}</button>`).join('')}</div>`
+    +slider('scale',W.size,S.scale,25,S.scale+'%')+`<div class="gap"></div>`+toggle('fit',W.fill,'',S.fit==='fill')+toggle('land',W.onerow,'',S.land==='line')+toggle('turn',W.turn,'',S.turn==='side'),
+  time:()=>row(W.zone,'',`<button class="b d" data-do="zones">${esc(S.zone==='auto'?W.auto:cityOf(S.zone))} <em>${utc(offsetOf(S.zone))}</em></button>`)
+    +row(W.hours,'',pick('hours',[['24','24'],['12','12']],S.hours))
+    +row(W.tune,'',`<span class="pm"><button class="b d" data-tune="-100" aria-label="−0.1">−</button><button class="b d" data-tune="100" aria-label="+0.1">+</button></span>`).replace(`${esc(W.tune)}</span>`,`${esc(W.tune)}<small id="tune">${esc(tuneText())}</small></span>`),
+  alerts(){
+    const a=S.al[moment], list=moment==='s'?SHORT:LONG;
+    return pick('moment',[['s',esc(W.second)],['m',esc(W.minute)],['q',esc(unit(15,'minute'))],['h',esc(W.hour)],['own',esc(W.mine)]],moment,'seg five')
+      +(moment==='own'?`<div class="own">${S.own.map((t,i)=>`<span><input type="time" value="${t}" data-do="owntime" data-i="${i}" aria-label="${esc(W.time)}"><button data-do="owndel" data-i="${i}" aria-label="${esc(W.close)}">✕</button></span>`).join('')}${S.own.length<12?button('ownadd',W.add,'d'):''}</div>`:'')
+      +row(W.flash,'',pick('al-f',[['off',esc(W.off)],['1','1×'],...(moment==='s'?[]:[['3','3×']])],a.f))
+      +row(W.vibrate,navigator.vibrate?'':W.novib,pick('al-v',[['off',esc(W.off)],['short',esc(W.short)],['long',esc(W.long)]],a.v))
+      +`<div class="lab"><span>${esc(W.sound)}</span></div>`+pick('al-s',list.map(([v,n])=>[v,n||esc(W.off)]),a.s,'chips')
+      +slider('vol',W.volume,S.vol,5,S.vol+'%');
+  },
+  more:()=>(fresh?row(W.newver,'',button('update',W.update)):'')
+    +(canInstall?row(W.install,'',button('install',W.install)):'')
+    +row(W.newyear,'',`<span class="pm">${button('preview',W.preview,'d')}${button('party',W.start)}</span>`)
+    +toggle('night',W.quiet,W.quietsub,S.night)
+    +(S.night?`<div class="row"><span></span><span class="own"><input type="time" value="${S.from}" data-do="from" aria-label="${esc(W.quiet)} 1"> – <input type="time" value="${S.to}" data-do="to" aria-label="${esc(W.quiet)} 2"></span></div>`:'')
+    +row(W.fade,'',pick('fade',[['300',esc(W.quick)],['600',esc(W.normal)],['1200',esc(W.slow)]],S.fade))
+    +toggle('awake',W.awake,'',S.awake)+toggle('shift',W.protect,W.protectsub,S.shift)
+    +(fullOK()?toggle('full',W.full,'',fullOn()):'')
+    +row(W.reset,'',button('reset',W.reset,'d'))
+    +`<footer>J-CLOCK ${VERSION}${ready?' ✓':''}<br>© 2026 <a href="https://smvueno.github.io/j-clock/">Jens Madsen</a>. Free to use, not free to sell.</footer>`
+};
+const body=$('tab');
+function render(){
+  const all=()=>[...body.querySelectorAll('button,input')], at=all().indexOf(document.activeElement);
+  body.innerHTML=VIEW[tab]();
+  $('nav').innerHTML=TABS.map(t=>`<button role="tab" data-v="${t}" aria-selected="${t===tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[t]}</svg><span>${esc(W[t])}</span></button>`).join('');
+  if(at>=0)all()[at]?.focus({preventScroll:true});
+  marking=!$('sheet').hidden&&tab==='colour'?part:'';
+}
+/* a change: keep it, show it */
+function changed(){save();if(!$('sheet').hidden)render();redraw();awake();if(master)master.gain.value=loud()}
+const DO={
+  preset(v){const p=PRESETS[v];setColour('main',p[1]);setColour('sec',p[2])},
+  part(v){part=v}, font(v){S.font=v}, hours(v){S.hours=v}, fade(v){S.fade=v;flashTry(1)}, moment(v){moment=v;$('tab').scrollTop=0},
+  'al-f'(v){S.al[moment].f=v;if(v!=='off')flashTry(+v,moment==='s')},
+  'al-v'(v){S.al[moment].v=v;buzz(v)},
+  'al-s'(v){S.al[moment].s=v;tryOut(v)},
+  ownadd(){S.own.push('12:00')}, owndel(v,e){S.own.splice(+e.dataset.i,1)},
+  zones(){openZones();return false}, update(){applyUpdate();return false}, install(){install();return false},
+  preview(){closeSettings();startParty('preview');return false}, party(){closeSettings();startParty('button');return false},
+  reset(){S=defaults();moment='m';part='sec';shown=null;kick()}
+};
+const flashTry=(n,fast)=>flash(n,fast);
+body.onclick=e=>{const b=e.target.closest('button[data-do]');if(b&&DO[b.dataset.do]&&DO[b.dataset.do](b.dataset.v,b)!==false)changed()};
+const SWITCH={full:()=>full(),fit:v=>S.fit=v?'fill':'fit',land:v=>S.land=v?'line':'rows',turn:v=>S.turn=v?'side':'auto',night:v=>S.night=v,awake:v=>S.awake=v,shift:v=>S.shift=v};
+body.onchange=e=>{
+  const t=e.target,d=t.dataset.do;
+  if(SWITCH[d])SWITCH[d](t.checked);
+  else if(t.type==='time'){if(!t.value)return;if(d==='owntime')S.own[+t.dataset.i]=t.value;else S[d]=t.value;save();redraw();return}
+  else if(d==='vol'){play('beep',audio().currentTime+.01);return}
+  else return;
+  changed();
+};
+/* sliders change things while they move, without rebuilding the tab under the finger */
+body.oninput=e=>{
+  const t=e.target,d=t.dataset.do,v=+t.value,o=$('o-'+d);if(t.type!=='range')return;
+  if(d==='colour'){
+    setColour(part,v);o.textContent=colourName(S.at[part]);t.style.setProperty('--c',S[part]);
+    body.querySelector('.seg [aria-checked=true] .dot').style.background=S[part];
+    body.querySelectorAll('.pre button').forEach((b,i)=>b.setAttribute('aria-pressed',PRESETS[i][1]===S.at.main&&PRESETS[i][2]===S.at.sec));
+  }else{S[d]=v;o.textContent=v+'%';if(d==='vol'&&master)master.gain.value=loud()}
+  save();if(d!=='vol')redraw();
+};
+/* fine-tune: one tap is 0.1 s, holding runs */
+let hold=0;
+function tune(d){S.off=Math.max(-60000,Math.min(60000,S.off+d));booked=0;$('tune').textContent=tuneText();save();shown=null;kick()}
+body.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-tune]');if(!b)return;const d=+b.dataset.tune;tune(d);clearTimeout(hold);hold=setTimeout(function go(){tune(d);hold=setTimeout(go,70)},450)});
+for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,()=>clearTimeout(hold));
+body.addEventListener('keydown',e=>{const b=e.target.closest('[data-tune]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tune(+b.dataset.tune)}});
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.v;body.scrollTop=0;render();redraw()}};
+
+/* time zone list */
+function openZones(){$('zones').hidden=false;$('zq').value='';drawZones();const c=$('zl').querySelector('[aria-pressed=true]');if(c)c.scrollIntoView({block:'center'});$('zx').focus({preventScroll:true})}
+function drawZones(){
+  const q=$('zq').value.trim().toLowerCase(),now=Date.now(),time=m=>new Date(now+m*60000).toISOString().slice(11,16);let last=null;
+  let h=q?'':`<button data-z="auto" aria-pressed="${S.zone==='auto'}"><span>${esc(W.auto)}</span><span>${utc(offsetOf('auto'))}</span></button>`;
+  for(const {z,city,min} of zones()){
+    if(q&&!(city+' '+z+' '+utc(min)).toLowerCase().includes(q))continue;
+    if(min!==last){h+=`<h3>${utc(min)}</h3>`;last=min}
+    h+=`<button data-z="${z}" aria-pressed="${S.zone===z}"><span>${esc(city)}</span><span dir="ltr">${utc(min)}, ${time(min)}</span></button>`;
+  }
+  $('zl').innerHTML=h||`<p>${esc(W.nocity)}</p>`;
+}
+$('zq').oninput=()=>{drawZones();$('zl').scrollTop=0};
+$('zx').onclick=()=>$('zones').hidden=true;
+$('zl').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.zone=b.dataset.z;$('zones').hidden=true;shown=null;booked=0;changed();kick()};
+
+/* full screen */
+const root=document.documentElement, embedded=self!==top;
+const enter=root.requestFullscreen||root.webkitRequestFullscreen, leave=document.exitFullscreen||document.webkitExitFullscreen;
+const fullOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const ownScreen=matchMedia('(display-mode:fullscreen)').matches&&!fullOn()||navigator.standalone===true;
+let refused=false;
+const fullOK=()=>!refused&&!ownScreen&&!!enter&&!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+async function full(){if(fullOn()){leave.call(document);return}try{await enter.call(root,{navigationUI:'hide'})}catch{refused=true;$('fsB').hidden=true}}
+for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{if(!$('sheet').hidden)render()});
+
+/* the round buttons and opening settings */
+let idle;
+function wake(ms=2500){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if($('sheet').hidden)document.body.classList.add('idle')},ms)}
+function openSettings(){if(party)endParty();document.body.classList.add('set');$('sheet').hidden=$('x').hidden=false;$('bar').hidden=true;render();redraw();$('x').focus({preventScroll:true})}
+function closeSettings(){document.body.classList.remove('set');$('sheet').hidden=$('x').hidden=true;$('bar').hidden=false;marking='';redraw();wake()}
+$('open').onclick=openSettings;$('x').onclick=closeSettings;$('fsB').onclick=full;
+$('party').onclick=()=>party?endParty():startParty('button');
+/* tap the numbers themselves to colour them */
+face.addEventListener('click',e=>{
+  if($('sheet').hidden)return;
+  const r=cells[4].getBoundingClientRect(),line=S.land==='line'&&area().wide,t=S.turn==='side'&&innerHeight>innerWidth;
+  part=(t?(line?e.clientY>r.top-8:e.clientX<r.right+8):(line?e.clientX>r.left-8:e.clientY>r.top-8))?'sec':'main';
+  tab='colour';render();redraw();
+});
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'){wake();return}
+  if(!$('zones').hidden)$('zones').hidden=true;else if(!$('guide').hidden)$('guide').hidden=true;else if(!$('sheet').hidden)closeSettings();else if(party)endParty();
+});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()});
+addEventListener('pointerdown',e=>{
+  if(party&&party.kind!=='button'&&e.target.closest('#face')){endParty();return}
+  if(e.pointerType!=='mouse'&&e.target.closest('#face')&&!document.body.classList.contains('idle'))document.body.classList.add('idle');else wake();
+  awake();if(wantsSound())audio();   // phones only allow sound after a touch
+});
+for(const [id,w] of [['open','settings'],['x','close'],['fsB','full'],['party','newyear'],['zx','close']])$(id).setAttribute('aria-label',W[w]);
+$('zx').textContent=W.close;$('zq').placeholder=W.search;$('zq').setAttribute('aria-label',W.search);
+
+/* ---------- install ----------
+   Android and computers: the browser's own install window. iPhone: Apple allows no button for it, so a card shows
+   the steps in the phone's language and an arrow points at the real button in Safari. */
+const UA=navigator.userAgent, HOME='smvueno.github.io/j-clock/app/';
+const iPad=/iPad/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1), iOS=iPad||/iPhone|iPod/.test(UA);
+const safari=iOS&&/Version\/\d/.test(UA)&&/Safari\//.test(UA)&&!/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|DuckDuckGo|YaBrowser|FBAN|FBAV|Instagram|Line\//.test(UA);
+const safariVersion=+(UA.match(/Version\/(\d+)/)||[])[1]||0;   // the iOS number itself is frozen at 18, this one is real
+const installed=()=>navigator.standalone===true||['standalone','fullscreen'].some(m=>matchMedia(`(display-mode:${m})`).matches&&!fullOn());
+let prompt=null,canInstall=!installed();
+function showInstall(on){canInstall=on;$('install').hidden=!on;if(!$('sheet').hidden)render()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;showInstall(true)});
+addEventListener('appinstalled',()=>{prompt=null;$('guide').hidden=true;showInstall(false)});
+const PIC={
+  menu:'<rect x="4" y="4" width="16" height="10" rx="2.500"/><path d="M4 18h16M4 21.500h10"/>',
+  dots:'<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>',
+  dotsUp:'<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>',
+  share:'<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', plus:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>',
+  ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>', down:'<path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/>', home:'<path d="M4 11l8-7 8 7v9H4z"/>'
+};
+const logo=()=>{const f=FONTS[0],g=70;return `<svg class="logo" viewBox="${-(3900-2*f.w-g)/2} -330 3900 3900" aria-hidden="true">${[...'133742'].map((c,i)=>`<path fill="${i>3?'#ffc400':'#fff'}" transform="translate(${(i%2)*(f.w+g)} ${(i>>1)*1110})" d="${f.d[+c]}"/>`).join('')}</svg>`};
+function guide(title,steps,{hint='',link='',point=''}={}){
+  const tap=x=>esc(W.tap).replace('{x}',`<b>${esc(x)}</b>`);
+  $('guide').innerHTML=`<div class="card ${point?'low':''}" role="dialog" aria-label="${esc(title)}"><div class="t">${logo()}<b>${esc(title)}</b><button class="gx" aria-label="${esc(W.close)}">✕</button></div>`
+    +steps.map(([pic,text,plain])=>`<div class="st"><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[pic]}</svg><span>${plain?esc(text):tap(text)}</span></div>`).join('')
+    +(hint?`<p>${esc(hint)}</p>`:'')+(link?`<a class="go" href="${link}">${esc(W.opensafari)}</a>`:'')+`</div>`
+    +(point?`<svg class="arrow ${point}" viewBox="0 0 38 44" aria-hidden="true"><path d="M19 3v32M6 24l13 14 13-14" stroke="#fff" stroke-width="11"/><path d="M19 3v32M6 24l13 14 13-14" stroke="#0a66ff" stroke-width="6"/></svg>`:'');
+  $('guide').hidden=false;$('guide').querySelector('.gx').focus({preventScroll:true});
+}
+$('guide').onclick=e=>{if(e.target===$('guide')||e.target.closest('.gx')||e.target.closest('.arrow'))$('guide').hidden=true};
+async function install(){
+  if(prompt){const p=prompt;prompt=null;p.prompt();await p.userChoice.catch(()=>{});return}
+  if(!$('sheet').hidden)closeSettings();
+  if(iOS&&!safari){guide(W.safari,[],{link:'x-safari-https://'+HOME});return}
+  if(iOS){
+    const end=[['share',W.share],['plus',W.addhome],['ok',W.addbtn],['home',W.once,1]];
+    // where Safari keeps the button: iPad top right; iOS 27 left in the address bar; iOS 26 three dots, right; older: Share in the middle
+    if(iPad)guide(W.installt,end,{point:'up'});
+    else if(safariVersion>=27)guide(W.installt,[['menu',W.tapthis,1],...end],{hint:W.hint,point:'left'});
+    else if(safariVersion===26)guide(W.installt,[['dots',W.tapthis,1],...end],{hint:W.hint,point:'right'});
+    else guide(W.installt,end,{point:'mid'});
+    return;
+  }
+  guide(W.installt,[[/Android/.test(UA)?'dotsUp':'dots',W.menu,1],['down',W.install]]);
+}
+$('install').onclick=install;$('install').setAttribute('aria-label',W.installt);
+
+/* ---------- start ---------- */
+showInstall(canInstall);$('fsB').hidden=!fullOK();partyButton();setInterval(partyButton,60000);
 new ResizeObserver(layout).observe(face);
-apply();kick();wake(installed()?2500:7000);
+layout();kick();awake();wake(installed()?2500:7000);
 </script>
 </body>
 </html>
