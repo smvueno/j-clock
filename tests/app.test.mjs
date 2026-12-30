@@ -7,6 +7,7 @@ import { extname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { build } from '../tools/build.mjs';
+import { measure } from '../tools/levels.mjs';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const dir = mkdtempSync(join(tmpdir(), 'j-clock-'));
@@ -30,7 +31,7 @@ before(async () => {
 after(async () => { await browser.close(); server.closeAllConnections(); server.close(); });
 
 const version = (p) => p.evaluate('VERSION');
-const shown = (p) => p.locator('#bar .update').isVisible();
+const shown = (p) => p.locator('#update').isVisible();
 
 test('offline, and updates only on the button', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -38,7 +39,7 @@ test('offline, and updates only on the button', async () => {
   ctx.on('weberror', (e) => errors.push(String(e.error())));
   let p = await ctx.newPage();
   await p.goto(base);
-  await p.waitForFunction('navigator.serviceWorker.controller && document.getElementById("ver").textContent.includes("ready offline")');
+  await p.waitForFunction('navigator.serviceWorker.controller && ready');
   assert.equal(await shown(p), false, 'no update button on a first visit');
 
   online = false; // no internet at all
@@ -54,7 +55,7 @@ test('offline, and updates only on the button', async () => {
   online = true;
   build(dir, '1.1.0');
   await p.evaluate('check()');
-  await p.locator('#bar .update').waitFor({ state: 'visible' });
+  await p.locator('#update').waitFor({ state: 'visible' });
   assert.equal(await version(p), '1.0.0', 'nothing changes by itself');
   await p.reload();
   assert.equal(await version(p), '1.0.0', 'nor on a reload');
@@ -64,16 +65,16 @@ test('offline, and updates only on the button', async () => {
   p = await ctx.newPage();
   await p.goto(base);
   assert.equal(await version(p), '1.0.0', 'nor after closing the app');
-  await p.locator('#bar .update').waitFor({ state: 'visible' });
+  await p.locator('#update').waitFor({ state: 'visible' });
 
   build(dir, '1.2.0'); // a second update arrives before the first was taken
   await p.evaluate('check()');
   await p.waitForFunction('reg.waiting || (reg.active && fresh !== null)');
   await p.waitForTimeout(800);
-  await p.evaluate("set('bright',77)");
+  await p.evaluate('S.bright=77;save()');
   online = false; // the new version is already on the phone
   await p.evaluate('wake()');
-  await p.locator('#bar .update').click();
+  await p.locator('#update').click();
   await p.waitForFunction("typeof VERSION !== 'undefined' && VERSION !== '1.0.0'");
   assert.equal(await version(p), '1.2.0');
   assert.equal(await p.evaluate('S.bright'), 77, 'settings survive');
@@ -132,32 +133,127 @@ test('digits stay inside the screen and centred, in every font and layout', asyn
   await p.close();
 });
 
-test('time zone: automatic from the phone, or picked from the list', async () => {
-  const ctx = await browser.newContext({ timezoneId: 'Europe/Helsinki', viewport: { width: 360, height: 740 } });
+const open = async (opt = {}) => {
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Helsinki', viewport: { width: 360, height: 740 }, ...opt });
   const p = await ctx.newPage();
+  p.errors = [];
+  p.on('pageerror', (e) => p.errors.push(e.message));
+  if (opt.at) await p.clock.install({ time: new Date(opt.at) });
   await p.goto(base);
-  const at = Date.UTC(2026, 0, 1, 20, 5, 9) / 1000, july = Date.UTC(2026, 6, 1, 12, 0, 0) / 1000;
-  const time = (sec) => p.evaluate((s) => clockTime(s).join(':'), sec);
+  return p;
+};
+const sec = (iso) => Date.parse(iso) / 1000;
+
+test('time zone: automatic from the phone, or picked from the list', async () => {
+  const p = await open();
+  const time = (iso) => p.evaluate((s) => clockTime(s).join(':'), sec(iso));
+  const pick = async (z) => { await p.evaluate('openSettings();tab="time";render()'); await p.click('[data-do=zones]'); await p.click(`#zl [data-z="${z}"]`); };
+  const at = '2026-01-01T20:05:09Z';
   assert.equal(await time(at), '22:5:9');
-  await p.evaluate('openS(false)');
-  assert.match(await p.textContent('#zoneS'), /^From this device: Helsinki, UTC\+[23]$/);
-  await p.selectOption('#zone', 'Asia/Tokyo');
+  await pick('Asia/Tokyo');
   assert.equal(await time(at), '5:5:9');
-  assert.equal(await p.textContent('#zoneS'), 'Tokyo, UTC+9');
-  await p.selectOption('#zone', 'Asia/Kolkata'); // half hours
-  assert.equal(await time(at), '1:35:9');
-  await p.selectOption('#zone', 'Europe/London'); // summer time
-  assert.equal(await time(july), '13:0:0');
-  await p.selectOption('#zone', 'UTC');
-  assert.equal(await time(Date.UTC(2026, 0, 1) / 1000), '0:0:0', 'midnight is 00');
-  await p.selectOption('#zone', 'Asia/Tokyo');
+  assert.match(await p.textContent('[data-do=zones]'), /Tokyo UTC\+9/);
   await p.reload();
   assert.equal(await time(at), '5:5:9', 'remembered');
-  await p.evaluate('openS(false)');
-  assert.ok((await p.locator('#zone option').count()) > 300);
-  await p.evaluate("set('zone','Mars/Base')");
-  assert.equal(await time(at), '22:5:9', 'unknown zone falls back to the phone');
-  await p.selectOption('#zone', 'auto');
-  assert.equal(await time(at), '22:5:9');
-  await ctx.close();
+  await pick('Europe/London');
+  assert.equal(await time('2026-07-01T12:00:00Z'), '13:0:0', 'summer time');
+  await pick('UTC');
+  assert.equal(await time('2026-01-01T00:00:00Z'), '0:0:0', 'midnight is 00');
+  assert.ok(await p.evaluate('zones().length') > 300);
+  await p.evaluate("S.zone='Mars/Base'");
+  assert.equal(await time(at), '22:5:9', 'an unknown zone falls back to the phone');
+  assert.deepEqual(p.errors, []);
+});
+
+test('alerts: every moment has flash, sound and vibration, and the biggest one wins', async () => {
+  const p = await open({ timezoneId: 'UTC' });
+  const at = (t) => p.evaluate((s) => { const a = alertsAt(s); return a.f + a.s + a.v; }, sec(`2026-05-05T${t}Z`));
+  assert.equal(await at('10:07:00'), '1offoff');
+  assert.equal(await at('10:07:30'), 'offoffoff');
+  assert.equal(await at('11:00:00'), '3offoff');
+  await p.evaluate("S.al.s={f:'1',s:'tick',v:'off'};S.al.q.s='bell';S.al.h.v='long';S.own=['18:30'];S.al.own.s='gong'");
+  assert.equal(await at('10:07:30'), '1tickoff');
+  assert.equal(await at('10:15:00'), '1belloff');
+  assert.equal(await at('11:00:00'), '3belllong', 'what the hour leaves open comes from the 15 minutes');
+  assert.equal(await at('18:30:00'), '3gongoff');
+  await p.evaluate("S.night=true");
+  assert.equal(await at('23:00:00'), 'offoffoff', 'quiet at night');
+  assert.equal(await at('07:00:00'), '3belllong');
+  await p.evaluate("S.night=false;S.al.m.s='pips'");
+  assert.equal(await p.evaluate((s) => [55, 54].map((x) => soundAt(s + x)).join(), sec('2026-05-05T10:07:00Z')), 'pip,tick');
+});
+
+test('sounds start sharp, are on the second and equally loud', async () => {
+  const p = await open();
+  await p.mouse.click(5, 5);
+  await p.evaluate("audio()");
+  const m = await measure(p);
+  for (const [name, v] of Object.entries(m)) {
+    assert.ok(v.top <= 5, `${name} is loudest after ${v.top} ms`);
+    assert.ok(v.peak <= 1 && v.loud > 0.18, `${name} loudness ${v.loud}`);
+  }
+  await p.evaluate("S.al.s.s='knock';window.hits=[];const real=play;SOUND.knock=(t)=>{const o=ac.getOutputTimestamp();hits.push((performance.timeOrigin+o.performanceTime+(t-o.contextTime)*1000)%1000)}");
+  await p.waitForTimeout(3200);
+  const hits = (await p.evaluate('hits')).map((x) => (x > 500 ? x - 1000 : x));
+  assert.ok(hits.length >= 2, 'plays every second');
+  for (const x of hits) assert.ok(Math.abs(x) < 12, `sound is ${x.toFixed(1)} ms off`);
+});
+
+test('New Year: counts down, shows the year, goes back to the clock', async () => {
+  const p = await open({ timezoneId: 'UTC', at: '2026-12-31T23:58:58Z' });
+  const rows = () => p.evaluate('party ? party.rows.join(" ") : "clock"');
+  assert.equal(await p.locator('#party').isVisible(), true);
+  await p.evaluate("startParty('button')");
+  await p.clock.runFor(1100);
+  assert.match(await rows(), /^00 01 0[01]$/);
+  await p.evaluate('endParty()');
+  assert.equal(await rows(), 'clock');
+  await p.clock.runFor(53000); // it starts by itself in the last ten seconds
+  assert.match(await rows(), /^[4-9]$/);
+  await p.clock.runFor(9000);
+  assert.equal(await rows(), '20 27');
+  await p.clock.runFor(70000);
+  assert.equal(await rows(), 'clock');
+  assert.equal(await p.evaluate("newYearAfter(Date.parse('2026-07-01T10:00:00Z')/1000).at"), sec('2027-01-01T00:00:00Z'));
+  assert.deepEqual(p.errors, []);
+});
+
+const IPHONE = (v, extra = '') => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${v} Mobile/15E148 ${extra}Safari/604.1`;
+test('iPhone install steps follow the Safari version and the language', async () => {
+  const card = async (userAgent, locale) => {
+    const p = await open({ userAgent, locale, hasTouch: true, isMobile: true });
+    await p.evaluate('install()');
+    const r = await p.evaluate("({text:$('guide').innerText,arrow:document.querySelector('.arrow')?.getAttribute('class')||'',link:document.querySelector('.go')?.href||''})");
+    await p.context().close();
+    return r;
+  };
+  const v27 = await card(IPHONE('Version/27.1'), 'en-US');
+  assert.match(v27.arrow, /left/); assert.match(v27.text, /Add to Home Screen/);
+  const v26 = await card(IPHONE('Version/26.4'), 'da-DK');
+  assert.match(v26.arrow, /right/); assert.match(v26.text, /Føj til hjemmeskærm/);
+  assert.match((await card(IPHONE('Version/18.6'), 'pt-BR')).arrow, /mid/);
+  const chrome = await card(IPHONE('CriOS/141.0'), 'zh-TW');
+  assert.equal(chrome.link, 'x-safari-https://smvueno.github.io/j-clock/app/'); assert.equal(chrome.arrow, '');
+});
+
+test('every language fits a small phone, on every tab', async () => {
+  const p = await open();
+  const codes = await p.evaluate("Object.keys(WORDS).filter(k=>k!=='keys')");
+  const bad = [];
+  for (const locale of codes) {
+    const q = await open({ locale });
+    assert.equal(await q.evaluate('LANG'), locale);
+    await q.evaluate("openSettings();S.night=true;S.own=['12:00']");
+    for (const t of ['colour', 'font', 'time', 'alerts', 'more']) {
+      const wide = await q.evaluate((t) => {
+        tab = t; moment = 'own'; render();
+        const box = body.getBoundingClientRect();
+        return [...body.querySelectorAll('button,.row>span,.row>.seg,.pm,.lab')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > box.right - 20 || r.left < box.left + 20 || (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1); }).map((e) => e.innerText.slice(0, 24));
+      }, t);
+      if (wide.length) bad.push(`${locale} ${t}: ${wide.join(' / ')}`);
+    }
+    assert.deepEqual(q.errors, []);
+    await q.context().close();
+  }
+  assert.deepEqual(bad, []);
 });

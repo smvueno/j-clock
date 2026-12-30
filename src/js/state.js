@@ -1,15 +1,19 @@
-const OPTS={
-  color:[['#ffffff','White'],['#ffd9a0','Warm'],['#ffb000','Amber'],['#7cc4ff','Blue'],['#ff3b30','Red']],
-  fit:[['fit','Natural'],['fill','Fill screen']],
-  land:[['line','1 row'],['rows','3 rows']],
-  turn:[['auto','Auto'],['side','Sideways']],
-  hours:[['24','24 h'],['12','12 h']],
-  fade:[['300','Quick'],['600','Normal'],['1200','Slow']]
-};
-const DEF={font:FONTS[0].id,color:'#ffffff',bright:100,fit:'fit',land:'line',turn:'auto',scale:85,hours:'24',flashOn:true,fade:'600',awake:true,shift:true,off:0,zone:'auto'};
 const $=id=>document.getElementById(id), KEY='j-clock-2';
-let S={...DEF};
-try{S={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+/* The one principle for alerts: every moment has the same three things: flash, sound, vibration. */
+const MOMENTS=['s','m','q','h','own'];   // second, minute, 15 minutes, hour, my own times. Later ones are bigger.
+const quietAlert=()=>({f:'off',s:'off',v:'off'});
+const defaults=()=>({font:'clear',main:'#ffffff',sec:'#ffc46b',at:{main:0,sec:12},bright:100,scale:85,fit:'fit',land:'line',turn:'auto',hours:'24',zone:'auto',off:0,
+  al:{s:quietAlert(),m:{...quietAlert(),f:'1'},q:quietAlert(),h:{...quietAlert(),f:'3'},own:{...quietAlert(),f:'3'}},own:[],vol:80,fade:'600',
+  night:false,from:'22:00',to:'07:00',awake:true,shift:true});
+let S=defaults();
+try{
+  const old=JSON.parse(localStorage.getItem(KEY)||'{}'), al=S.al;
+  S={...S,...old};
+  S.al=Object.fromEntries(MOMENTS.map(m=>[m,{...al[m],...(old.al||{})[m]}]));
+  if(!old.al){   // settings from versions before 1.2
+    if(old.color&&old.color!=='#ffffff'){const p=({'#ffd9a0':12,'#ffb000':20,'#7cc4ff':77,'#ff3b30':38})[old.color]||0;S.at={main:p,sec:p};S.main=S.sec=null}
+    if(old.flashOn===false)for(const m of MOMENTS)S.al[m].f='off';
+  }
+}catch{S=defaults()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const font=()=>FONTS.find(f=>f.id===S.font)||FONTS[0];
-

@@ -14,7 +14,7 @@ Requires Node.js 22.12 or newer. The build has no dependencies.
 ```bash
 npm run build      # the site in dist/: landing page, and the clock under app/
 npm install        # only for the next two
-npm test           # about 10 seconds, needs Chrome (set CHROME to its path)
+npm test           # about 30 seconds, needs Chrome (set CHROME to its path)
 npm run pictures   # icons, screenshots and share image, drawn from the real clock
 ```
 

@@ -1,2 +1,4 @@
+/* ---------- start ---------- */
+showInstall(canInstall);$('fsB').hidden=!fullOK();partyButton();setInterval(partyButton,60000);
 new ResizeObserver(layout).observe(face);
-apply();kick();wake(installed()?2500:7000);
+layout();kick();awake();wake(installed()?2500:7000);

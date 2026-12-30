@@ -10,8 +10,8 @@ const YELLOW = '#ffc400';
 const digits = JSON.parse(readFileSync(join(root, 'src/digits.json'), 'utf8'));
 const f = digits.find((d) => d.id === 'clear');
 const W = 2 * f.w + 70;
-// 10, 08, 24: hours and minutes in white, the running seconds in yellow.
-const mark = [...'100824'].map((c, i) => `<path fill="${i > 3 ? YELLOW : '#fff'}" transform="translate(${(i % 2) * (f.w + 70)} ${(i >> 1) * 1110})" d="${f.d[+c]}"/>`).join('');
+// 13:37:42. 1337 is "leet", 42 is the answer to everything. The running seconds are yellow.
+const mark = [...'133742'].map((c, i) => `<path fill="${i > 3 ? YELLOW : '#fff'}" transform="translate(${(i % 2) * (f.w + 70)} ${(i >> 1) * 1110})" d="${f.d[+c]}"/>`).join('');
 const markSvg = (h, style = '') => `<svg xmlns="http://www.w3.org/2000/svg" height="${h}" viewBox="0 0 ${W} 3220" style="${style}">${mark}</svg>`;
 
 const dir = mkdtempSync(join(tmpdir(), 'j-clock-pics-'));
@@ -41,7 +41,7 @@ const shot = async (name, width, height, set, open) => {
     localStorage.setItem('j-clock-2', JSON.stringify({ scale: 92, shift: false, ...s }));
   }, set);
   await p.goto('file://' + join(dir, 'app/index.html'));
-  await p.evaluate((o) => { showInstall(false); o ? openS(false) : document.body.classList.add('idle'); document.activeElement.blur(); }, open);
+  await p.evaluate((o) => { showInstall(false); o ? openSettings() : document.body.classList.add('idle'); document.activeElement.blur(); }, open);
   await p.waitForTimeout(350);
   const png = await p.screenshot();
   await p.close();
@@ -59,9 +59,9 @@ const write = async (file, png, w, h, type = 'image/webp', q = 0.9) => {
   await p.close();
   writeFileSync(file, Buffer.from(b64, 'base64'));
 };
-await shot('settings', 390, 844, {}, true);
-await shot('upright', 390, 844, { font: 'round', color: '#ffd9a0' });
-await shot('sideways', 844, 390, { font: 'digital', color: '#ffb000' });
+await shot('settings', 390, 844, { al: {} }, true);
+await shot('upright', 390, 844, { font: 'round', al: {} });
+await shot('sideways', 844, 390, { font: 'digital', al: {}, main: '#ffb000', sec: '#ffb000', at: { main: 20, sec: 20 } });
 
 // Share image, 1200x630.
 const og = await browser.newPage({ viewport: { width: 1200, height: 630 } });

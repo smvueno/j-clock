@@ -19,7 +19,7 @@
 <meta property="og:image" content="https://smvueno.github.io/j-clock/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="J-CLOCK, the big clock that flashes on every new minute, showing 10 08 24 on three rows.">
+<meta property="og:image:alt" content="J-CLOCK, the big clock that flashes on every new minute, showing 13 37 42 on three rows.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="J-CLOCK: the big clock that flashes on every new minute">
 <meta name="twitter:description" content="Fills your screen, works offline, installs on Android and iPhone. Free.">
@@ -64,9 +64,11 @@
       "mainEntity": [
         { "@type": "Question", "name": "Is J-CLOCK free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. No ads, no account and nothing to buy." } },
         { "@type": "Question", "name": "Does it work without internet?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Open it once with internet and the whole clock is saved on your device. After that it opens and runs with no internet at all." } },
-        { "@type": "Question", "name": "How do I install it?", "acceptedAnswer": { "@type": "Answer", "text": "Android: open the clock and tap the install button. iPhone: open it in Safari, tap the three dots or the Share icon, then Add to Home Screen. Open it once from your home screen while you have internet." } },
+        { "@type": "Question", "name": "How do I install it?", "acceptedAnswer": { "@type": "Answer", "text": "Open the clock and tap the install button. On Android it installs right away. On iPhone it shows you the steps for your version of iOS, with an arrow to the right button in Safari." } },
         { "@type": "Question", "name": "How exact is it?", "acceptedAnswer": { "@type": "Answer", "text": "It shows your device's own time, and each change is timed to the way your screen refreshes. If your device is a little off, you can fine-tune the clock in steps of 0.1 seconds." } },
         { "@type": "Question", "name": "Can it show another time zone?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. It follows your phone from the start. In settings you can pick any time zone from a list instead." } },
+        { "@type": "Question", "name": "Can it make sounds and vibrate?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every second, minute, 15 minutes, hour or your own times can have a flash, a sound and a vibration. Sound is off until you choose one. Vibration works on Android, not on iPhone." } },
+        { "@type": "Question", "name": "Which languages does it speak?", "acceptedAnswer": { "@type": "Answer", "text": "29 languages. It picks the one your phone uses, and English if yours is not there yet." } },
         { "@type": "Question", "name": "Will the screen stay on?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, it is on from the start and you can turn it off in settings. On iPhone, the installed app needs iOS 18.4 or newer for this. Low power mode can block it." } },
         { "@type": "Question", "name": "Does it update by itself?", "acceptedAnswer": { "@type": "Answer", "text": "No. When a new version is ready you see an update button. Nothing changes until you tap it." } },
         { "@type": "Question", "name": "Does it collect anything about me?", "acceptedAnswer": { "@type": "Answer", "text": "The clock has no trackers and your settings stay on your device. The only thing it looks for online is a new version. This web page counts visits, without cookies." } }
@@ -190,7 +192,7 @@ footer nav a{padding:10px 0}
     <p class="sub">Hours, minutes and seconds, each on its own row. The numbers never jump around. Turn your phone and they line up side by side.</p>
     <div class="see">
       <figure><img src="./assets/shots/settings.webp" width="780" height="1688" loading="lazy" alt="J-CLOCK with its settings open below the clock: eight number styles, scale and more."><figcaption>8 number styles<span>You see every change right away</span></figcaption></figure>
-      <figure><img src="./assets/shots/upright.webp" width="780" height="1688" loading="lazy" alt="J-CLOCK upright with round numbers in a warm colour."><figcaption>5 colours<span>This is Warm, with Round</span></figcaption></figure>
+      <figure><img src="./assets/shots/upright.webp" width="780" height="1688" loading="lazy" alt="J-CLOCK upright with round white numbers and warm yellow seconds."><figcaption>Any colour<span>The seconds can have their own</span></figcaption></figure>
       <figure><img src="./assets/shots/sideways.webp" width="1688" height="780" loading="lazy" alt="J-CLOCK sideways with amber digital numbers on one row."><figcaption>Sideways too<span>This is Amber, with Digital</span></figcaption></figure>
     </div>
   </div>
@@ -200,12 +202,15 @@ footer nav a{padding:10px 0}
   <div class="wrap">
     <h2>Why you'll love it</h2>
     <ul>
-      <li><h3>You can't miss a minute</h3><p>The whole screen goes white the moment the minute changes, then fades. You can turn it off.</p></li>
+      <li><h3>You can't miss a minute</h3><p>The whole screen goes white the moment the minute changes, then fades. Hours flash three times. You decide what flashes.</p></li>
+      <li><h3>Knock, tick or gong</h3><p>Pick a sound for every second, minute or hour. They start right on the second.</p></li>
       <li><h3>It's exact</h3><p>Every change is timed to your screen. You can fine-tune the time in steps of 0.1 seconds.</p></li>
       <li><h3>No internet needed</h3><p>Open it once and it lives on your phone. Airplane mode is fine.</p></li>
       <li><h3>Your screen stays on</h3><p>Put it on a desk or a stand and leave it there. The numbers shift a few pixels every minute to go easy on your screen.</p></li>
       <li><h3>A real app</h3><p>Put it on your home screen on Android and iPhone. No app store.</p></li>
       <li><h3>You decide about updates</h3><p>A small button shows up when there is a new version. Nothing changes until you tap it.</p></li>
+      <li><h3>Happy New Year</h3><p>Counts down to midnight, fills the screen for the last ten seconds, then lets off the fireworks.</p></li>
+      <li><h3>Quiet at night</h3><p>Dims itself and keeps still between the times you choose.</p></li>
     </ul>
   </div>
 </section>
@@ -254,9 +259,11 @@ footer nav a{padding:10px 0}
     <h2>Questions</h2>
     <details><summary>Is J-CLOCK free?</summary><p>Yes. No ads, no account and nothing to buy.</p></details>
     <details><summary>Does it work without internet?</summary><p>Yes. Open it once with internet and the whole clock is saved on your device. After that it opens and runs with no internet at all.</p></details>
-    <details><summary>How do I install it?</summary><p>Android: open the clock and tap the install button. iPhone: open it in Safari, tap the three dots or the Share icon, then Add to Home Screen. Open it once from your home screen while you have internet.</p></details>
+    <details><summary>How do I install it?</summary><p>Open the clock and tap the install button. On Android it installs right away. On iPhone it shows you the steps for your version of iOS, with an arrow to the right button in Safari.</p></details>
     <details><summary>How exact is it?</summary><p>It shows your device's own time, and each change is timed to the way your screen refreshes. If your device is a little off, you can fine-tune the clock in steps of 0.1 seconds.</p></details>
     <details><summary>Can it show another time zone?</summary><p>Yes. It follows your phone from the start. In settings you can pick any time zone from a list instead.</p></details>
+    <details><summary>Can it make sounds and vibrate?</summary><p>Yes. Every second, minute, 15 minutes, hour or your own times can have a flash, a sound and a vibration. Sound is off until you choose one. Vibration works on Android, not on iPhone.</p></details>
+    <details><summary>Which languages does it speak?</summary><p>29 languages. It picks the one your phone uses, and English if yours is not there yet.</p></details>
     <details><summary>Will the screen stay on?</summary><p>Yes, it is on from the start and you can turn it off in settings. On iPhone, the installed app needs iOS 18.4 or newer for this. Low power mode can block it.</p></details>
     <details><summary>Does it update by itself?</summary><p>No. When a new version is ready you see an update button. Nothing changes until you tap it.</p></details>
     <details><summary>Does it collect anything about me?</summary><p>The clock has no trackers and your settings stay on your device. The only thing it looks for online is a new version. This web page counts visits, without cookies.</p></details>
@@ -290,7 +297,7 @@ footer nav a{padding:10px 0}
 (function(){
   var F=/*DIGITS*/[0],s=document.getElementById('live'),white=document.getElementById('white'),NS='http://www.w3.org/2000/svg',cur=[],last=null;
   s.setAttribute('viewBox','0 0 '+(2*F.w+80)+' 3400');
-  var P=[0,1,2,3,4,5].map(function(i){var p=document.createElementNS(NS,'path');p.setAttribute('transform','translate('+(i%2)*(F.w+80)+' '+(i>>1)*1200+')');s.append(p);return p});
+  var P=[0,1,2,3,4,5].map(function(i){var p=document.createElementNS(NS,'path');p.setAttribute('transform','translate('+(i%2)*(F.w+80)+' '+(i>>1)*1200+')');if(i>3)p.setAttribute('fill','#ffc46b');s.append(p);return p});
   function flash(){white.animate([{opacity:1},{opacity:1,offset:.1,easing:'cubic-bezier(.2,.6,.3,1)'},{opacity:0}],670)}
   function tick(){
     var t=Math.round(Date.now()/1000),d=new Date(t*1000);

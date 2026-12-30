@@ -14,16 +14,23 @@ const fill = (s, values) =>
     return values[k];
   });
 
+/* words.txt to one object, and every language must have every word */
+const words = () => {
+  const lines = read('src/lang/words.txt').split('\n').filter((l) => l && l[0] !== '#').map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).split('|')]);
+  for (const [k, v] of lines) if (v.length !== lines[0][1].length) throw new Error(`${k} has ${v.length} words, not ${lines[0][1].length}`);
+  return JSON.stringify(Object.fromEntries(lines));
+};
+
 export function build(out = join(root, 'dist'), version = JSON.parse(read('package.json')).version, check = true) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, 'app'), { recursive: true });
 
   // The clock: one HTML file with everything inside.
   const digits = read('src/digits.json');
-  const js = ['state', 'zone', 'face', 'time', 'awake', 'settings', 'install', 'update', 'start'].map((n) => read(`src/js/${n}.js`)).join('');
+  const js = ['state', 'words', 'colours', 'zone', 'sound', 'alerts', 'face', 'newyear', 'time', 'awake', 'update', 'settings', 'install', 'start'].map((n) => read(`src/js/${n}.js`)).join('');
   const page = read('src/index.html')
     .replace('/*CSS*/', () => '\n' + read('src/app.css'))
-    .replace('/*JS*/', () => `\n'use strict';\n// Digit outlines, 1000 units tall. w = the one fixed width every digit of that font gets.\nconst FONTS=${digits};\n${js}`);
+    .replace('/*JS*/', () => `\n'use strict';\n// Digit outlines, 1000 units tall. w = the one fixed width every digit of that font gets.\nconst FONTS=${digits};\n// Words, see src/lang/words.txt\nconst WORDS=${words()};\n${js}`);
   const assets = readdirSync(join(root, 'src/assets')).sort();
   const raw = new Map(assets.map((f) => [f, readFileSync(join(root, 'src/assets', f))]));
   const id = version + '-' + hash(page + [...raw].map(([f, c]) => f + hash(c)).join());
@@ -42,7 +49,7 @@ export function build(out = join(root, 'dist'), version = JSON.parse(read('packa
 
   // Every local file a page points at must exist.
   if (check) for (const p of ['index.html', 'app/index.html'].filter((f) => existsSync(join(out, f)))) {
-    for (const [, ref] of readFileSync(join(out, p), 'utf8').matchAll(/\b(?:src|href|poster)="(?!https?:|#|mailto:|data:)([^"]+)"/g)) {
+    for (const [, ref] of readFileSync(join(out, p), 'utf8').matchAll(/\b(?:src|href|poster)="(?!https?:|#|mailto:|data:|\$\{)([^"]+)"/g)) {
       const f = join(out, p, '..', ref.replace(/[?#].*/, ''));
       if (!existsSync(f)) throw new Error(`${p} points at a missing file: ${ref}`);
     }

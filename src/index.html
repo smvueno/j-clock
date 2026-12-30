@@ -19,32 +19,20 @@
 <style>/*CSS*/</style>
 </head>
 <body>
-<svg id="face" role="img" aria-label="Clock"></svg>
+<svg id="face" role="img" aria-label="J-CLOCK"></svg>
+<canvas id="sky" hidden></canvas>
 <div id="safe"></div>
-<div id="bar"><button class="pill dark" id="open" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><button class="pill dark install" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg></button><button class="pill update" aria-label="Update J-CLOCK" hidden><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></svg></button><button class="pill dark" id="fsB" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
-<div id="scrim" hidden></div>
-<section id="sheet" role="dialog" aria-label="Settings" hidden>
-  <header><h2>Settings</h2><button id="done">Done</button></header>
-  <div id="how" hidden><b id="howT"></b><ol id="howL"></ol></div>
-  <div class="row" id="updRow" hidden><span>A new version is ready</span><button class="txt main update">Update</button></div>
-  <div class="row" id="insRow" hidden><span id="insT"></span><button class="txt main install">Install</button></div>
-  <div id="fonts" role="radiogroup" aria-label="Font"></div>
-  <div class="row stack"><label for="scale" class="lr">Scale<output id="scaleO"></output></label><input type="range" id="scale" min="25" max="100"></div>
-  <div class="row stack"><span>Number colour</span><div class="seg" data-k="color"></div></div>
-  <div class="row stack"><label for="bright">Brightness</label><input type="range" id="bright" min="15" max="100"></div>
-  <div class="row"><span>Number size</span><div class="seg" data-k="fit"></div></div>
-  <div class="row"><span>When sideways</span><div class="seg" data-k="land"></div></div>
-  <div class="row"><span>Direction<small>Sideways works even if your phone’s rotation is locked</small></span><div class="seg" data-k="turn"></div></div>
-  <div class="row"><span>Hours</span><div class="seg" data-k="hours"></div></div>
-  <div class="row stack"><label for="zone">Time zone<small id="zoneS"></small></label><select id="zone"></select></div>
-  <div class="row"><label for="flashOn">Flash on every new minute</label><input class="sw" type="checkbox" id="flashOn"></div>
-  <div class="row stack" id="fadeRow"><span>Flash fade</span><div class="seg" data-k="fade"></div><button class="txt" id="test">Test flash</button></div>
-  <div class="row"><label for="awake">Keep screen on<small id="awakeS"></small></label><input class="sw" type="checkbox" id="awake"></div>
-  <div class="row"><label for="shift">Protect the screen<small>Moves the numbers a few pixels, hidden inside the flash. Good if the clock runs all day.</small></label><input class="sw" type="checkbox" id="shift"></div>
-  <div class="row"><span>Fine-tune time<small>Seconds ahead or behind this device</small></span><div class="step"><button id="less" aria-label="0.1 seconds earlier">−</button><output id="off"></output><button id="more" aria-label="0.1 seconds later">+</button></div></div>
-  <div class="row" id="fsRow"><span>Full screen<small id="fsS" hidden></small></span><button class="txt" id="fs">Turn on</button></div>
-  <footer><span><span id="ver"></span><br>© 2026 <a href="https://smvueno.github.io/j-clock/">Jens Madsen</a>. Free to use, not free to sell.</span><button class="txt" id="reset">Reset</button></footer>
-</section>
+<div id="bar">
+  <button class="pill" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button>
+  <button class="pill" id="install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M4 20h16"/></svg></button>
+  <button class="pill on" id="update" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.500l2-2.500M20 20v-5h-5"/></svg></button>
+  <button class="pill party" id="party" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.600 5.600l2.800 2.800M15.600 15.600l2.800 2.800M18.400 5.600l-2.800 2.800M8.400 15.600l-2.800 2.800"/></svg></button>
+  <button class="pill" id="fsB" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div>
+<button class="pill" id="x" hidden>✕</button>
+<section id="sheet" hidden><div id="tab"></div><nav id="nav" role="tablist"></nav></section>
+<div id="zones" hidden><header><input id="zq" type="search" autocomplete="off"><button class="b d" id="zx"></button></header><div id="zl"></div></div>
+<div id="guide" hidden></div>
 <div id="flash"></div>
 <script>/*JS*/</script>
 </body>

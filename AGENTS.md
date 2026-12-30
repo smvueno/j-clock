@@ -9,6 +9,10 @@ Offline full-screen clock by Jens Madsen. Plain HTML, CSS and JavaScript, no fra
 - The digits are always centred and never move when they change. Each font has one fixed digit width.
 - No trackers in the clock.
 - Colour is never the only signal. Keep it readable with red-green colour blindness.
+- Alerts follow one principle: every moment (second, minute, 15 minutes, hour, own times) has a flash, a sound and a vibration. The biggest moment wins.
+- Sounds are made in code, start at their loudest and land on the second. After changing one: `npm run build && npm run levels`.
+- Every word on screen is in src/lang/words.txt, in every language. Sound, font and colour set names stay English.
+- iPhone install steps depend on Safari's version. Check them when a new iOS comes out.
 - Author and owner is Jens Madsen, everywhere.
 - The address is shared with other apps: only touch caches named `j-clock-app-*` and the storage key `j-clock-2`.
 

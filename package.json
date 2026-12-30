@@ -1,6 +1,6 @@
 {
   "name": "j-clock",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A big, exact clock that flashes white on every new minute. Works offline.",
   "author": "Jens Madsen",
   "license": "SEE LICENSE IN LICENSE",
@@ -11,6 +11,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node --test",
+    "levels": "node tools/levels.mjs",
     "pictures": "node tools/pictures.mjs"
   },
   "devDependencies": { "playwright-core": "^1.50.0" }
