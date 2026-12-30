@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- J-CLOCK {{VERSION}}. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>J-CLOCK</title>
+<meta name="author" content="Jens Madsen">
+<meta name="description" content="A big, exact clock that flashes on every new minute. Works offline.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="J-CLOCK">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="canonical" href="https://smvueno.github.io/j-clock/app/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg id="face" role="img" aria-label="Clock"></svg>
+<div id="safe"></div>
+<div id="bar"><button class="pill dark" id="open" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></button><button class="pill dark install" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg></button><button class="pill update" aria-label="Update J-CLOCK" hidden><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></svg></button><button class="pill dark" id="fsB" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<div id="scrim" hidden></div>
+<section id="sheet" role="dialog" aria-label="Settings" hidden>
+  <header><h2>Settings</h2><button id="done">Done</button></header>
+  <div id="how" hidden><b id="howT"></b><ol id="howL"></ol></div>
+  <div class="row" id="updRow" hidden><span>A new version is ready</span><button class="txt main update">Update</button></div>
+  <div class="row" id="insRow" hidden><span id="insT"></span><button class="txt main install">Install</button></div>
+  <div id="fonts" role="radiogroup" aria-label="Font"></div>
+  <div class="row stack"><label for="scale" class="lr">Scale<output id="scaleO"></output></label><input type="range" id="scale" min="25" max="100"></div>
+  <div class="row stack"><span>Number colour</span><div class="seg" data-k="color"></div></div>
+  <div class="row stack"><label for="bright">Brightness</label><input type="range" id="bright" min="15" max="100"></div>
+  <div class="row"><span>Number size</span><div class="seg" data-k="fit"></div></div>
+  <div class="row"><span>When sideways</span><div class="seg" data-k="land"></div></div>
+  <div class="row"><span>Direction<small>Sideways works even if your phone’s rotation is locked</small></span><div class="seg" data-k="turn"></div></div>
+  <div class="row"><span>Hours</span><div class="seg" data-k="hours"></div></div>
+  <div class="row"><label for="flashOn">Flash on every new minute</label><input class="sw" type="checkbox" id="flashOn"></div>
+  <div class="row stack" id="fadeRow"><span>Flash fade</span><div class="seg" data-k="fade"></div><button class="txt" id="test">Test flash</button></div>
+  <div class="row"><label for="awake">Keep screen on<small id="awakeS"></small></label><input class="sw" type="checkbox" id="awake"></div>
+  <div class="row"><label for="shift">Protect the screen<small>Moves the numbers a few pixels, hidden inside the flash. Good if the clock runs all day.</small></label><input class="sw" type="checkbox" id="shift"></div>
+  <div class="row"><span>Fine-tune time<small>Seconds ahead or behind this device</small></span><div class="step"><button id="less" aria-label="0.1 seconds earlier">−</button><output id="off"></output><button id="more" aria-label="0.1 seconds later">+</button></div></div>
+  <div class="row" id="fsRow"><span>Full screen<small id="fsS" hidden></small></span><button class="txt" id="fs">Turn on</button></div>
+  <footer><span><span id="ver"></span><br>© 2026 <a href="https://smvueno.github.io/j-clock/">Jens Madsen</a>. Free to use, not free to sell.</span><button class="txt" id="reset">Reset</button></footer>
+</section>
+<div id="flash"></div>
+<script>/*JS*/</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# J-CLOCK
+
+> J-CLOCK is a free full screen clock that runs in the web browser. Hours, minutes and seconds stand on three rows as big as the screen allows, and the whole screen flashes white on every new minute. No ads, no account. Works on phones, tablets and computers, installs on Android and iPhone, and runs with no internet. Made by Jens Madsen.
+
+## Use it
+
+- [Open J-CLOCK](https://smvueno.github.io/j-clock/app/): the clock
+- [Web page](https://smvueno.github.io/j-clock/): what it is, pictures and questions
+- [Code](https://github.com/smvueno/j-clock)
+
+## What it does
+
+- Fixed-width numbers, always centred. Upright on three rows, sideways on one row (or three).
+- 8 number styles, 5 colours, scale, brightness, 12 or 24 hours.
+- White flash on every new minute, with three fade speeds. Can be turned off.
+- Keeps the screen on. On iPhone the installed app needs iOS 18.4 or newer for this.
+- Shows the device's own time. Fine-tune in steps of 0.1 seconds.
+- Updates only when the user taps the update button.
+
+## Privacy
+
+- The clock has no trackers. Settings stay on the device. It only goes online to look for a new version.
+
+## Licence
+
+Source available: MIT with the Commons Clause, Copyright (c) 2026 Jens Madsen. Free to use, change and share with credit to Jens Madsen. Selling it, or charging to install, host or support it, needs a deal: jens@harudigi.com
+
+## More from Jens Madsen
+
+- [All his apps](https://smvueno.github.io/)
+- [Tip him on Ko-fi](https://ko-fi.com/jensmadsen)

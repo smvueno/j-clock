@@ -1,0 +1,17 @@
+{
+  "name": "j-clock",
+  "version": "1.0.0",
+  "description": "A big, exact clock that flashes white on every new minute. Works offline.",
+  "author": "Jens Madsen",
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://smvueno.github.io/j-clock/",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test",
+    "pictures": "node tools/pictures.mjs"
+  },
+  "devDependencies": { "playwright-core": "^1.50.0" }
+}
