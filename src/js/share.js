@@ -31,6 +31,6 @@ function card(kind){
   const c=$('card');if(c.dataset.kind===(kind||''))return;
   c.dataset.kind=kind||'';c.hidden=!kind;
   c.innerHTML=kind==='invite'?`<p>${esc(W.untilny)}</p><button class="b big">${esc(W.see)} 🎆</button>`:kind==='thanks'?`<p>${esc(W.happy)} 🎆</p>${coffee()}`:'';
-  if(kind==='invite')c.lastElementChild.onclick=()=>{endParty();startParty('test')};
+  if(kind==='invite')c.lastElementChild.onclick=()=>startParty('test');
 }
-function openInvite(){const s=season();if(s&&!s.past){startParty('button');card('invite')}}
+function openInvite(){const s=season();if(s&&!s.past){S.count=true;save();startParty('button');card('invite')}}

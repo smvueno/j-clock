@@ -41,8 +41,8 @@ const VIEW={
     const test=c=>`<button class="b big ${c}" data-do="test"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.fireworks}</svg>${esc(W.test)}</button>`;
     const pair=c=>`<div class="pair">${shareButton(c)}<button class="b big qr ${c}" data-do="qr" aria-label="QR">${qrIcon}</button></div>`;
     // who has just seen the fireworks gets the share button first
-    return (s.past?test('')+coffee('big d'):tested?pair('')+coffee('big d')+test('d'):test('')+pair('d'))
-      +(s.past?'':row(W.untilny,'',button('party',W.start,'d')))
+    return (s.past?'':pick('show',[['clock',esc(W.clock)],['count',esc(W.countdown)]],S.count?'count':'clock')+'<div class="gap"></div>')
+      +(s.past?test('')+coffee('big d'):tested?pair('')+coffee('big d')+test('d'):test('')+pair('d'))
       +row(W.year,'',pick('year',[['one',y],['two',`<span class="two">${y.slice(0,2)}<br>${y.slice(2)}</span>`]],S.year))
       +toggle('auto',W.byitself,W.byitselfsub,S.party)+toggle('booms',W.sound,'',S.booms)
       +(S.booms?slider('vol',W.volume,S.vol,5,S.vol+'%'):'')+(tested||s.past?'':coffee('big d'));
@@ -69,7 +69,7 @@ function render(){
   marking=!$('sheet').hidden&&tab==='colour'?part:'';
 }
 /* a change: keep it, show it */
-function changed(){save();if(!$('sheet').hidden)render();redraw();awake();if(master)master.gain.value=loud()}
+function changed(){save();syncCount();if(!$('sheet').hidden)render();redraw();awake();if(master)master.gain.value=loud()}
 const DO={
   preset(v){const p=PRESETS[v];setColour('main',p[1]);setColour('sec',p[2])},
   part(v){part=v}, font(v){S.font=v}, hours(v){S.hours=v}, fade(v){S.fade=v;flashTry(1)}, moment(v){moment=v;$('tab').scrollTop=0},
@@ -78,8 +78,9 @@ const DO={
   'al-s'(v){S.al[moment].s=v;tryOut(v)},
   ownadd(){S.own.push('12:00')}, owndel(v,e){S.own.splice(+e.dataset.i,1)},
   zones(){openZones();return false}, update(){applyUpdate();return false}, install(){install();return false},
-  year(v){S.year=v}, share(v,b){share(b);return false}, qr(){openQR();return false}, test(){closeSettings();startParty('test');return false}, party(){closeSettings();startParty('button');return false},
-  reset(){S=defaults();moment='m';part='sec';shown=null;kick()}
+  year(v){S.year=v}, share(v,b){share(b);return false}, qr(){openQR();return false}, test(){closeSettings();startParty('test');return false},
+  show(v){S.count=v==='count';if(!S.count&&counting())endParty(false)},
+  reset(){S=defaults();if(counting())endParty(false);moment='m';part='sec';shown=null;kick()}
 };
 const flashTry=(n,fast)=>flash(n,fast);
 body.onclick=e=>{const b=e.target.closest('button[data-do]');if(b&&DO[b.dataset.do]&&DO[b.dataset.do](b.dataset.v,b)!==false)changed()};
@@ -139,10 +140,10 @@ for(const e of ['fullscreenchange','webkitfullscreenchange'])document.addEventLi
 /* the round buttons and opening settings */
 let idle;
 function wake(ms=2500){document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{if($('sheet').hidden)document.body.classList.add('idle')},ms)}
-function openSettings(){if(party)endParty(false);document.body.classList.add('set');$('sheet').hidden=$('x').hidden=false;$('bar').hidden=true;render();redraw();$('x').focus({preventScroll:true})}
+function openSettings(){if(party&&!counting())endParty(false);if(party)card();document.body.classList.add('set');$('sheet').hidden=$('x').hidden=false;$('bar').hidden=true;render();redraw();$('x').focus({preventScroll:true})}
 function closeSettings(){document.body.classList.remove('set');$('sheet').hidden=$('x').hidden=true;$('bar').hidden=false;marking='';redraw();wake()}
 $('open').onclick=openSettings;$('x').onclick=closeSettings;$('fsB').onclick=full;
-$('party').onclick=()=>{if(party){endParty();return}tab='fireworks';prepareBooms();openSettings()};
+$('party').onclick=()=>{if(party&&!counting()){endParty();return}tab='fireworks';prepareBooms();openSettings()};
 /* tap the numbers themselves to colour them */
 face.addEventListener('click',e=>{
   if($('sheet').hidden)return;

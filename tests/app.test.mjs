@@ -287,7 +287,7 @@ test('sharing: the link opens a countdown, and after the fireworks the first but
   await p.click('#card .big');
   assert.equal(await p.evaluate('party.kind'), 'test');
   await p.evaluate('endParty()');
-  await p.click('#tab button >> nth=0');
+  await p.click('[data-do=share]');
   assert.equal(await p.evaluate('sent.url'), 'https://smvueno.github.io/j-clock/newyear/');
   await p.context().close();
   const q = await open({ at: '2027-01-01T10:00:00Z' }); // too late to share, only thanks
@@ -295,5 +295,32 @@ test('sharing: the link opens a countdown, and after the fireworks the first but
   assert.equal(await q.evaluate('party'), null);
   assert.equal(await q.locator('[data-do=share]').count(), 0);
   assert.equal(await q.locator('#tab a[href*="ko-fi.com"]').count(), 1);
+  await q.context().close();
+});
+
+test('countdown instead of the clock: stays on, survives a reload, ends after midnight', async () => {
+  const p = await open({ at: '2026-12-31T20:00:00Z' });
+  await p.evaluate("tab='fireworks';openSettings()");
+  await p.click('[data-do=show][data-v=count]');
+  assert.equal(await p.evaluate('!!counting()'), true);
+  await p.click('#x');
+  assert.equal(await p.locator('#party').textContent(), '2027', 'the year button still leads to the page');
+  assert.equal(await p.evaluate("$('sky').hidden"), true, 'no graphics running for hours');
+  await p.reload();
+  assert.equal(await p.evaluate('!!counting()'), true, 'still on after a reload');
+  await p.evaluate("startParty('test');endParty();closeSettings()");
+  assert.equal(await p.evaluate('!!counting()'), true, 'back to the countdown after a test');
+  await p.evaluate("tab='fireworks';openSettings()");
+  await p.click('[data-do=show][data-v=clock]');
+  assert.equal(await p.evaluate('party'), null);
+  await p.context().close();
+  const q = await open({ at: '2026-12-31T21:59:20Z' });
+  await q.evaluate("S.count=true;syncCount()");
+  await q.clock.runFor(15000);
+  assert.equal(await q.evaluate("$('sky').hidden"), false, 'the show is ready at 30 seconds');
+  await q.evaluate('sky.still=true');
+  await q.clock.runFor(125000);
+  assert.deepEqual(await q.evaluate('[party, S.count]'), [null, false]);
+  assert.deepEqual([...p.errors, ...q.errors], []);
   await q.context().close();
 });

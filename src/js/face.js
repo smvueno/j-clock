@@ -17,6 +17,7 @@ function area(){
   const m=Math.min(A,H)*.025+(S.shift?5:0);
   return {x:l+m,y:t+m,w:A-l-r-2*m,h:H-t-b-2*m,wide:turned||innerWidth>innerHeight,turn:turned?`translate(${fw} 0) rotate(90)`:''};
 }
+const nudge=()=>S.shift?[[0,0],[4,2],[1,4],[-4,1],[-2,-4],[3,-3]][shiftStep%6]:[0,0];   // protects the screen
 function layout(){
   const f=font(),a=area(),line=S.land==='line'&&a.wide,k=S.scale/100;
   group.setAttribute('transform',a.turn);
@@ -26,7 +27,7 @@ function layout(){
   if(S.fit==='fill'){sx=a.w/uw;sy=a.h/uh}
   sx*=k;sy*=k;
   const gy=rows>1?Math.min((a.h-rows*sy)/(rows-1),Math.max(gyMin,.2)*sy):0;
-  const [dx,dy]=S.shift?[[0,0],[4,2],[1,4],[-4,1],[-2,-4],[3,-3]][shiftStep%6]:[0,0];
+  const [dx,dy]=nudge();
   const x0=a.x+(a.w-uw*sx)/2+dx, y0=a.y+(a.h-rows*sy-(rows-1)*gy)/2+dy, pos=[];
   cells.forEach((c,i)=>{
     const g=i>>1,x=x0+(line?g*(2*cw+gx+G):0)*sx+(i%2)*(cw+gx)*sx, y=y0+(line?0:g*(sy+gy));pos[i]=[x,y];

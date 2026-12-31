@@ -12,10 +12,17 @@ function newYearAfter(sec){
   return {at,year};
 }
 function startParty(kind){
-  audio();
+  audio();card();
   const now=Math.floor((Date.now()+S.off)/1000), n=newYearAfter(now);
   party={kind,year:kind==='test'?(season()||n).year:n.year,at:kind==='test'?now+31:n.at};
   prepareBooms();openParty();
+}
+/* The countdown instead of the clock, for as long as people want (S.count). Ends by itself after midnight. */
+const counting=()=>party&&party.kind==='button'&&party.at-(Date.now()+S.off)/1000>30.5;
+function syncCount(){
+  if(!S.count)return;
+  const s=season();if(!s||s.past){S.count=false;save();return}
+  if(!party)startParty('button');else if(counting())party.at=newYearAfter(Math.floor((Date.now()+S.off)/1000)).at;   // another time zone, another midnight
 }
 const calmPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function openSky(){
@@ -32,13 +39,15 @@ function fitSky(){
   c.width=(t?innerHeight:innerWidth)+'px';c.height=(t?innerWidth:innerHeight)+'px';c.transform=t?`translateX(${innerWidth}px) rotate(90deg)`:'';c.opacity=S.bright/100;
 }
 let turning=0;
-addEventListener('resize',()=>{clearTimeout(turning);turning=setTimeout(()=>{if(party&&sky){fitSky();sky.fit()}},120)});
-function openParty(){if(!party)return;if(party.kind==='auto')$('qr').hidden=true;openSky();party.open=true;stage.style.display='';booked=0;for(const b of document.querySelectorAll('.party'))b.classList.add('on');partyButton();redraw()}
+addEventListener('resize',()=>{clearTimeout(turning);turning=setTimeout(()=>{if(party&&party.lit&&sky){fitSky();sky.fit()}},120)});
+function openParty(){if(!party)return;if(party.kind==='auto')$('qr').hidden=true;party.open=true;stage.style.display='';booked=0;partyButton();redraw()}
 function endParty(back=true){
   if(!party)return;
   const test=party.kind==='test';if(!test&&party.at-Date.now()/1000<31)skipped=party.at;   // closed by hand: don't start again
-  party=null;card();stage.style.display='none';booked=0;if(boomVol)level(1,ac.currentTime);if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
+  if(!test&&S.count){S.count=false;save()}
+  party=null;card();stage.style.display='none';booked=0;if(boomVol)level(1,ac.currentTime);if(sky){sky.stop();$('sky').hidden=true}redraw();partyButton();
   if(test&&back){tested=true;tab='fireworks';openSettings()}
+  syncCount();
 }
 function partyWatch(sec){
   const w=wall(sec);if(!S.party||w.month!==12||w.day!==31||w.hour!==23||w.minute<58)return;
@@ -62,6 +71,8 @@ function partyDraw(sec){
     party.units=d?[unit(d,'day'),unit(h,'hour'),unit(m,'minute')]:[unit(h,'hour'),unit(m,'minute'),unit(left%60,'second')];
     party.units=party.units.map(u=>u.replace(/[\d\u0660-\u0669\u0966-\u096f]+/g,'').trim());   // only the word, the number is already there
   }
+  if(party.open&&!party.lit&&(left<=31||party.kind==='test')){party.lit=true;openSky()}   // the graphics rest until they are needed
+  if(left===30)partyButton();
   partyLayout();
   if(!party.open||party.beat===left)return;   // once per second, also when something redraws
   party.beat=left;
@@ -71,6 +82,7 @@ function partyDraw(sec){
 function partyLayout(){
   if(!party.rows)return;
   const f=font(),a=area(),rows=party.rows,big=!party.units.length,lights=sky&&party.done;stage.style.visibility=lights?'hidden':'';   // the lights write the year
+  const [dx,dy]=nudge();a.x+=dx;a.y+=dy;
   if(big&&sky)a.h*=skyPart();
   else if(!big&&!a.turn&&!$('card').hidden)a.h-=$('card').offsetHeight;   // room for the card
   const n=rows.length,cw=f.w/1000,gx=.07,wide=a.wide&&n>1,gap=.2;
@@ -110,6 +122,6 @@ function season(){
   return n.at-now<7*86400?{year:n.year}:null;
 }
 function partyButton(){
-  const b=$('party'),s=season();b.hidden=!(party||s);b.classList.toggle('year',!party);
-  b.innerHTML=party?'✕':s?[...String(s.year)].map(c=>`<i>${c}</i>`).join(''):'';b.setAttribute('aria-label',party?W.close:s?`${W.fireworks} ${s.year}`:'');
+  const b=$('party'),s=season(),on=party&&!counting();b.hidden=!(on||s);b.classList.toggle('year',!on);b.classList.toggle('on',!!on);
+  b.innerHTML=on?'✕':s?[...String(s.year)].map(c=>`<i>${c}</i>`).join(''):'';b.setAttribute('aria-label',on?W.close:s?`${W.fireworks} ${s.year}`:'');
 }
