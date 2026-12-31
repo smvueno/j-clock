@@ -64,12 +64,12 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .pair{display:flex;gap:8px}.pair .big{flex:1;width:auto;min-width:0}.pair .qr{flex:none;width:66px;padding:0}
 #qr{position:fixed;inset:0;z-index:8;background:#000;color:#fff;outline:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));text-align:center;cursor:pointer}
 #qr[hidden]{display:none}#qr>svg{width:min(100%,64vh);height:auto;border-radius:22px;flex:none}
-#qr div{display:grid;gap:10px;justify-items:center}#qr b{font-size:24px}#qr span{color:#c4c4c4;font-size:16px}#qr .b{margin-top:8px}
+#qr div{display:grid;gap:10px;justify-items:center}#qr b{font-size:24px}#qr span{color:#d6d6d6;font-size:18px;line-height:1.35;max-width:21em;text-wrap:balance}.say{margin:10px 0 12px;text-align:center;font-weight:700;text-wrap:balance}#qr .b{margin-top:8px}
 #qr .pill{position:absolute;top:calc(16px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));display:grid;place-items:center;font-style:normal}
 @media (orientation:landscape){#qr{flex-direction:row;gap:40px}#qr>svg{width:min(56vw,calc(100vh - 40px))}}
 #card{position:fixed;z-index:2;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));margin:auto;width:min(calc(100% - 40px),400px);text-align:center;color:#fff}
-#card[data-kind=thanks]{bottom:auto;top:34vh}@media (orientation:landscape){#card[data-kind=thanks]{top:calc(16px + env(safe-area-inset-top))}}
-#card p{margin:0 0 12px;font-size:18px;font-weight:700}
+#card[data-kind=thanks]{bottom:auto;top:30vh;width:min(calc(100% - 150px),400px);text-shadow:0 0 6px #000,0 0 14px #000}#card .b{text-shadow:none}@media (orientation:landscape){#card[data-kind=thanks]{top:calc(16px + env(safe-area-inset-top))}}
+#card p{margin:0 0 12px;font-size:18px;font-weight:700;text-wrap:balance}#card small{display:block;margin-top:4px;font-size:15px;font-weight:500}
 .big svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .two{line-height:1}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:5px 0;border-bottom:1px solid var(--line);font-weight:600}

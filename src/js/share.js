@@ -20,7 +20,7 @@ function openQR(){
   if(party&&party.kind==='test')endParty(false);
   const s=season(),on=s&&!s.past,m=4,n=QR.n+2*m;
   $('qr').innerHTML=`<svg viewBox="${-m} ${-m} ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR: ${INVITE}"><path fill="#fff" d="M${-m} ${-m}h${n}v${n}h${-n}z"/><path d="${QR.d}"/></svg>`
-    +`<div><b>${on?esc(W.together)+' 🎆':'J-CLOCK'}</b><span dir="ltr">${INVITE.slice(8,-9)}</span>${on?`<button class="b d" id="qrS">${esc(W.share)}</button>`:''}</div><i class="pill" aria-hidden="true">✕</i>`;
+    +`<div><b>${esc(W.qrt)}</b><span>${esc(on?W.qrs:W.qra)}</span>${on?`<button class="b d" id="qrS">${esc(W.chat)}</button>`:''}</div><i class="pill" aria-hidden="true">✕</i>`;
   count('qr');$('qr').hidden=false;$('qr').focus();
   if(on)$('qrS').onclick=e=>{e.stopPropagation();share(e.currentTarget)};
 }
@@ -30,7 +30,7 @@ $('qr').onclick=closeQR;$('qrB').onclick=openQR;
 function card(kind){
   const c=$('card');if(c.dataset.kind===(kind||''))return;
   c.dataset.kind=kind||'';c.hidden=!kind;
-  c.innerHTML=kind==='invite'?`<p>${esc(W.untilny)}</p><button class="b big">${esc(W.see)} 🎆</button>`:kind==='thanks'?`<p>${esc(W.happy)} 🎆</p>${coffee()}`:'';
+  c.innerHTML=kind==='invite'?`<p>${esc(W.peek)}</p><button class="b big">${esc(W.see)} 🎆</button>`:kind==='thanks'?`<p>${esc(W.happy)} 🎆<small>${esc(W.world)}</small></p>${coffee()}`:'';
   if(kind==='invite')c.lastElementChild.onclick=()=>startParty('test');
 }
 function openInvite(){const s=season();if(s&&!s.past){S.count=true;save();startParty('button');card('invite')}}

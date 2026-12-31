@@ -42,7 +42,7 @@ const VIEW={
     const pair=c=>`<div class="pair">${shareButton(c)}<button class="b big qr ${c}" data-do="qr" aria-label="QR">${qrIcon}</button></div>`;
     // who has just seen the fireworks gets the share button first
     return (s.past?'':pick('show',[['clock',esc(W.clock)],['count',esc(W.countdown)]],S.count?'count':'clock')+'<div class="gap"></div>')
-      +(s.past?test('')+coffee('big d'):tested?pair('')+coffee('big d')+test('d'):test('')+pair('d'))
+      +(s.past?test('')+coffee('big d'):tested?`<p class="say">${esc(W.liked)}</p>`+pair('')+coffee('big d')+test('d'):test('')+pair('d'))
       +row(W.year,'',pick('year',[['one',y],['two',`<span class="two">${y.slice(0,2)}<br>${y.slice(2)}</span>`]],S.year))
       +toggle('auto',W.byitself,W.byitselfsub,S.party)+toggle('booms',W.sound,'',S.booms)
       +(S.booms?slider('vol',W.volume,S.vol,5,S.vol+'%'):'')+(tested||s.past?'':coffee('big d'));
