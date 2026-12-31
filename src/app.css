@@ -60,6 +60,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .chips [aria-checked=true]{background:#fff;color:#000}
 .gap{height:8px}
 .big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:29px;font-size:18px;margin:4px 0 8px}
+.big.d{background:#1f1f1f;color:#fff}a.b{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#card{position:fixed;z-index:2;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));margin:auto;width:min(calc(100% - 40px),400px);text-align:center;color:#fff}
+#card[data-kind=thanks]{bottom:auto;top:34vh}@media (orientation:landscape){#card[data-kind=thanks]{top:calc(16px + env(safe-area-inset-top))}}
+#card p{margin:0 0 12px;font-size:18px;font-weight:700}
 .big svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .two{line-height:1}
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:5px 0;border-bottom:1px solid var(--line);font-weight:600}

@@ -38,11 +38,13 @@ const VIEW={
   },
   fireworks(){
     const s=season(),y=String(s.year);
-    return `<button class="b big" data-do="test"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.fireworks}</svg>${esc(W.test)}</button>`
+    const test=c=>`<button class="b big ${c}" data-do="test"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON.fireworks}</svg>${esc(W.test)}</button>`;
+    // who has just seen the fireworks gets the share button first
+    return (s.past?test('')+coffee('big d'):tested?shareButton('')+coffee('big d')+test('d'):test('')+shareButton('d'))
       +(s.past?'':row(W.untilny,'',button('party',W.start,'d')))
       +row(W.year,'',pick('year',[['one',y],['two',`<span class="two">${y.slice(0,2)}<br>${y.slice(2)}</span>`]],S.year))
       +toggle('auto',W.byitself,W.byitselfsub,S.party)+toggle('booms',W.sound,'',S.booms)
-      +(S.booms?slider('vol',W.volume,S.vol,5,S.vol+'%'):'');
+      +(S.booms?slider('vol',W.volume,S.vol,5,S.vol+'%'):'')+(tested||s.past?'':coffee('big d'));
   },
   more:()=>(fresh?row(W.newver,'',button('update',W.update)):'')
     +(canInstall?row(W.install,'',button('install',W.install)):'')
@@ -52,6 +54,7 @@ const VIEW={
     +toggle('awake',W.awake,'',S.awake)+toggle('shift',W.protect,W.protectsub,S.shift)
     +(fullOK()?toggle('full',W.full,'',fullOn()):'')
     +row(W.reset,'',button('reset',W.reset,'d'))
+    +coffee('big d')
     +`<footer>J-CLOCK ${VERSION}${ready?' ✓':''}<br>© 2026 <a href="https://smvueno.github.io/j-clock/">Jens Madsen</a>. Free to use, not free to sell.</footer>`
 };
 const body=$('tab');
@@ -73,7 +76,7 @@ const DO={
   'al-s'(v){S.al[moment].s=v;tryOut(v)},
   ownadd(){S.own.push('12:00')}, owndel(v,e){S.own.splice(+e.dataset.i,1)},
   zones(){openZones();return false}, update(){applyUpdate();return false}, install(){install();return false},
-  year(v){S.year=v}, test(){closeSettings();startParty('test');return false}, party(){closeSettings();startParty('button');return false},
+  year(v){S.year=v}, share(v,b){share(b);return false}, test(){closeSettings();startParty('test');return false}, party(){closeSettings();startParty('button');return false},
   reset(){S=defaults();moment='m';part='sec';shown=null;kick()}
 };
 const flashTry=(n,fast)=>flash(n,fast);

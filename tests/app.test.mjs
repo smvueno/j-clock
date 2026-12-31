@@ -213,7 +213,7 @@ test('New Year: counts down, shows the year, goes back to the clock', async () =
   await p.evaluate('sky.still=true'); // no need to draw every frame here
   await p.clock.runFor(9000);
   assert.equal(await rows(), '2027');
-  await p.clock.runFor(75000);
+  await p.clock.runFor(100000);
   assert.equal(await rows(), 'clock');
   const year = (iso) => p.evaluate((s) => { const r = Date.now; Date.now = () => s; partyButton(); const b = $('party'), t = b.hidden ? '' : b.textContent; Date.now = r; partyButton(); return t; }, Date.parse(iso));
   assert.equal(await year('2026-12-24T23:59:00Z'), '', 'hidden until 7 days before');
@@ -274,4 +274,22 @@ test('every language fits a small phone, on every tab', async () => {
     await q.context().close();
   }
   assert.deepEqual(bad, []);
+});
+
+test('sharing: the link opens a countdown, and after the fireworks the first button sends it on', async () => {
+  const p = await open({ at: '2026-12-31T20:00:00Z' });
+  await p.evaluate("window.sent={};Object.defineProperty(navigator,'share',{value:async d=>{window.sent=d}});openInvite();0");
+  assert.equal(await p.evaluate('party.kind'), 'button');
+  await p.click('#card .big');
+  assert.equal(await p.evaluate('party.kind'), 'test');
+  await p.evaluate('endParty()');
+  await p.click('#tab button >> nth=0');
+  assert.equal(await p.evaluate('sent.url'), 'https://smvueno.github.io/j-clock/newyear/');
+  await p.context().close();
+  const q = await open({ at: '2027-01-01T10:00:00Z' }); // too late to share, only thanks
+  await q.evaluate("openInvite();tested=true;tab='fireworks';openSettings()");
+  assert.equal(await q.evaluate('party'), null);
+  assert.equal(await q.locator('[data-do=share]').count(), 0);
+  assert.equal(await q.locator('#tab a[href*="ko-fi.com"]').count(), 1);
+  await q.context().close();
 });

@@ -2,7 +2,7 @@
    Counts down to the next 1 January in the chosen time zone. The last 30 seconds
    are numbers that grow at 20, 10 and 5: first silence, then a heartbeat, from 10 one firework a second, then the big show and the year in lights. It starts by itself in the last 30
    seconds of the year if the clock is open. Without the graphics for it, the year shows in plain numbers. */
-let party=null,sky=null,skipped=0;const SHOW=60;   // seconds until the clock comes back
+let party=null,sky=null,skipped=0;const SHOW=52,THANKS=90;   // seconds until the clock comes back: after a test, after the real midnight
 const stage=make(face,'g');stage.style.display='none';
 const digits=Array.from({length:7},()=>make(stage,'path')), labels=Array.from({length:4},()=>{const t=make(stage,'text');t.setAttribute('font-weight','700');return t});
 function newYearAfter(sec){
@@ -37,8 +37,8 @@ function openParty(){if(!party)return;openSky();party.open=true;stage.style.disp
 function endParty(back=true){
   if(!party)return;
   const test=party.kind==='test';if(!test&&party.at-Date.now()/1000<31)skipped=party.at;   // closed by hand: don't start again
-  party=null;stage.style.display='none';booked=0;if(boomVol)level(1,ac.currentTime);if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
-  if(test&&back){tab='fireworks';openSettings()}
+  party=null;card();stage.style.display='none';booked=0;if(boomVol)level(1,ac.currentTime);if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
+  if(test&&back){tested=true;tab='fireworks';openSettings()}
 }
 function partyWatch(sec){
   const w=wall(sec);if(!S.party||w.month!==12||w.day!==31||w.hour!==23||w.minute<58)return;
@@ -52,7 +52,8 @@ const two=n=>String(n).padStart(2,'0');
 function partyDraw(sec){
   const left=party.at-sec;
   face.style.opacity=S.bright/100;
-  if(left<-SHOW){setTimeout(endParty);return}
+  if(left<=30&&left>0)card();else if(left<-SHOW&&party.kind!=='test')card('thanks');
+  if(left<-(party.kind==='test'?SHOW:THANKS)){setTimeout(endParty);return}
   if(left<=0){const y=String(party.year);party.rows=S.year==='two'?[y.slice(0,2),y.slice(2)]:[y];party.units=[]}
   else if(left<=30||party.kind==='test'){party.rows=[String(Math.min(30,left))];party.units=[]}
   else{
@@ -71,6 +72,7 @@ function partyLayout(){
   if(!party.rows)return;
   const f=font(),a=area(),rows=party.rows,big=!party.units.length,lights=sky&&party.done;stage.style.visibility=lights?'hidden':'';   // the lights write the year
   if(big&&sky)a.h*=skyPart();
+  else if(!big&&!a.turn&&!$('card').hidden)a.h-=$('card').offsetHeight;   // room for the card
   const n=rows.length,cw=f.w/1000,gx=.07,wide=a.wide&&n>1,gap=.2;
   stage.setAttribute('transform',a.turn);
   const word=party.units.length?.3:0, title=big?0:.42;                    // sizes in digit heights
