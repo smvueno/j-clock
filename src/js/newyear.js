@@ -33,7 +33,7 @@ function fitSky(){
 }
 let turning=0;
 addEventListener('resize',()=>{clearTimeout(turning);turning=setTimeout(()=>{if(party&&sky){fitSky();sky.fit()}},120)});
-function openParty(){if(!party)return;openSky();party.open=true;stage.style.display='';booked=0;for(const b of document.querySelectorAll('.party'))b.classList.add('on');partyButton();redraw()}
+function openParty(){if(!party)return;if(party.kind==='auto')$('qr').hidden=true;openSky();party.open=true;stage.style.display='';booked=0;for(const b of document.querySelectorAll('.party'))b.classList.add('on');partyButton();redraw()}
 function endParty(back=true){
   if(!party)return;
   const test=party.kind==='test';if(!test&&party.at-Date.now()/1000<31)skipped=party.at;   // closed by hand: don't start again
@@ -52,7 +52,7 @@ const two=n=>String(n).padStart(2,'0');
 function partyDraw(sec){
   const left=party.at-sec;
   face.style.opacity=S.bright/100;
-  if(left<=30&&left>0)card();else if(left<-SHOW&&party.kind!=='test')card('thanks');
+  if(left<=30&&left>0){card();$('qr').hidden=true}else if(left<-SHOW&&party.kind!=='test')card('thanks');
   if(left<-(party.kind==='test'?SHOW:THANKS)){setTimeout(endParty);return}
   if(left<=0){const y=String(party.year);party.rows=S.year==='two'?[y.slice(0,2),y.slice(2)]:[y];party.units=[]}
   else if(left<=30||party.kind==='test'){party.rows=[String(Math.min(30,left))];party.units=[]}

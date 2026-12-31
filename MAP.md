@@ -4,7 +4,7 @@ J-CLOCK repo root.
 - src/lang/words.txt: every word, 29 languages, one line each
 - src/js/, joined in this order by the build:
   state (settings), words (picks the language), colours, zone (time zones), sound, alerts (what happens when),
-  face (drawing), booms (fireworks sound), sky (fireworks drawing), share (friends' link, coffee), newyear, time (exact timing), awake (screen on), update, settings (the menu), install, start
+  face (drawing), booms (fireworks sound), sky (fireworks drawing), share (friends' link, QR code, coffee), newyear, time (exact timing), awake (screen on), update, settings (the menu), install, start
 - src/digits.json: the number shapes, one entry per font
 - src/assets/: manifest and app icons
 - site/: the landing page

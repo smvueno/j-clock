@@ -280,6 +280,10 @@ test('sharing: the link opens a countdown, and after the fireworks the first but
   const p = await open({ at: '2026-12-31T20:00:00Z' });
   await p.evaluate("window.sent={};Object.defineProperty(navigator,'share',{value:async d=>{window.sent=d}});openInvite();0");
   assert.equal(await p.evaluate('party.kind'), 'button');
+  await p.click('#qrB'); // one tap to the QR code, one to close it
+  assert.equal(await p.locator('#qr svg').isVisible(), true);
+  await p.click('#qr svg');
+  assert.equal(await p.locator('#qr').isVisible(), false);
   await p.click('#card .big');
   assert.equal(await p.evaluate('party.kind'), 'test');
   await p.evaluate('endParty()');
