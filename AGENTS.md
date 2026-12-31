@@ -16,6 +16,8 @@ Offline full-screen clock by Jens Madsen. Plain HTML, CSS and JavaScript, no fra
 - Author and owner is Jens Madsen, everywhere.
 - The address is shared with other apps: only touch caches named `j-clock-app-*` and the storage key `j-clock-2`.
 
+- Every December: change the year in site/newyear/index.html and run `node tools/newyear-picture.mjs`. The QR code in src/js/share.js holds that address, so never move it.
+
 ## Release
 
 1. Raise `version` in package.json.
