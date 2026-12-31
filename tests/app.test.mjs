@@ -324,3 +324,28 @@ test('countdown instead of the clock: stays on, survives a reload, ends after mi
   assert.deepEqual([...p.errors, ...q.errors], []);
   await q.context().close();
 });
+
+test('counting: anonymous totals, kept while offline, and off means off', async () => {
+  const p = await open({ at: '2026-12-31T20:00:00Z' });
+  const got = await p.evaluate(async () => {
+    const sent = [], wait = () => new Promise((r) => queueMicrotask(() => queueMicrotask(() => queueMicrotask(() => queueMicrotask(r)))));
+    let ok = false;
+    window.fetch = async (url, o) => { if (String(url) !== STATS) throw 0; sent.push(JSON.parse(o.body)); return { ok }; };
+    const before = statsRead().q; // nothing on another address
+    statsHome = location.origin;
+    countVisit('friend'); await wait(); await wait();
+    const kept = statsRead().q.length; // the server said no: keep them
+    ok = true; sending = false; sendCounts(); await wait(); await wait();
+    const left = statsRead().q.length;
+    S.stats = false; statsOff(); const n = sent.length; count('qr'); await wait();
+    return { before, kept, left, off: sent.length === n, last: sent[sent.length - 1] };
+  });
+  assert.equal(got.before, undefined);
+  assert.equal(got.kept, 4);
+  assert.equal(got.left, 0);
+  assert.equal(got.off, true);
+  assert.deepEqual(got.last.evs.map((e) => e.e + ' ' + e.x), ['open friend', 'font clear', 'sound off', 'lang en']);
+  assert.deepEqual(Object.keys(got.last).sort(), ['app', 'dev', 'evs', 'tz']);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});

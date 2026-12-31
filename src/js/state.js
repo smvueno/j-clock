@@ -5,7 +5,8 @@ const quietAlert=()=>({f:'off',s:'off',v:'off'});
 const defaults=()=>({font:'clear',main:'#ffffff',sec:'#ffc46b',at:{main:0,sec:12},bright:100,scale:85,fit:'fit',land:'line',turn:'auto',hours:'24',zone:'auto',off:0,
   al:{s:quietAlert(),m:{...quietAlert(),f:'1'},q:quietAlert(),h:{...quietAlert(),f:'3'},own:{...quietAlert(),f:'3'}},own:[],vol:80,fade:'600',
   night:false,from:'22:00',to:'07:00',awake:true,shift:true,
-  count:false,party:true,year:'one',booms:true});   // New Year: starts by itself, the year on one or two rows, sound
+  count:false,party:true,year:'one',booms:true,
+  stats:!navigator.globalPrivacyControl});   // New Year: starts by itself, the year on one or two rows, sound
 let S=defaults();
 try{
   const old=JSON.parse(localStorage.getItem(KEY)||'{}'), al=S.al;

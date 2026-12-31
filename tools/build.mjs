@@ -27,7 +27,7 @@ export function build(out = join(root, 'dist'), version = JSON.parse(read('packa
 
   // The clock: one HTML file with everything inside.
   const digits = read('src/digits.json');
-  const js = ['state', 'words', 'colours', 'zone', 'sound', 'alerts', 'face', 'booms', 'sky', 'share', 'newyear', 'time', 'awake', 'update', 'settings', 'install', 'start'].map((n) => read(`src/js/${n}.js`)).join('');
+  const js = ['state', 'words', 'colours', 'zone', 'sound', 'alerts', 'face', 'booms', 'sky', 'share', 'stats', 'newyear', 'time', 'awake', 'update', 'settings', 'install', 'start'].map((n) => read(`src/js/${n}.js`)).join('');
   const page = read('src/index.html')
     .replace('/*CSS*/', () => '\n' + read('src/app.css'))
     .replace('/*JS*/', () => `\n'use strict';\n// Digit outlines, 1000 units tall. w = the one fixed width every digit of that font gets.\nconst FONTS=${digits};\n// Words, see src/lang/words.txt\nconst WORDS=${words()};\n${js}`);

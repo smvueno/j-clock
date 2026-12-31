@@ -54,6 +54,7 @@ const VIEW={
     +row(W.fade,'',pick('fade',[['300',esc(W.quick)],['600',esc(W.normal)],['1200',esc(W.slow)]],S.fade))
     +toggle('awake',W.awake,'',S.awake)+toggle('shift',W.protect,W.protectsub,S.shift)
     +(fullOK()?toggle('full',W.full,'',fullOn()):'')
+    +toggle('stats',W.stats,W.statssub,S.stats)
     +row(W.reset,'',button('reset',W.reset,'d'))
     +row(W.share,'',button('qr','QR','d'))
     +coffee('big d')
@@ -80,11 +81,11 @@ const DO={
   zones(){openZones();return false}, update(){applyUpdate();return false}, install(){install();return false},
   year(v){S.year=v}, share(v,b){share(b);return false}, qr(){openQR();return false}, test(){closeSettings();startParty('test');return false},
   show(v){S.count=v==='count';if(!S.count&&counting())endParty(false)},
-  reset(){S=defaults();if(counting())endParty(false);moment='m';part='sec';shown=null;kick()}
+  reset(){S={...defaults(),stats:S.stats};if(counting())endParty(false);moment='m';part='sec';shown=null;kick()}
 };
 const flashTry=(n,fast)=>flash(n,fast);
 body.onclick=e=>{const b=e.target.closest('button[data-do]');if(b&&DO[b.dataset.do]&&DO[b.dataset.do](b.dataset.v,b)!==false)changed()};
-const SWITCH={auto:v=>S.party=v,booms:v=>{S.booms=v;if(v)prepareBooms()},full:()=>full(),fit:v=>S.fit=v?'fill':'fit',land:v=>S.land=v?'line':'rows',turn:v=>S.turn=v?'side':'auto',night:v=>S.night=v,awake:v=>S.awake=v,shift:v=>S.shift=v};
+const SWITCH={stats:v=>{S.stats=v;if(!v)statsOff()},auto:v=>S.party=v,booms:v=>{S.booms=v;if(v)prepareBooms()},full:()=>full(),fit:v=>S.fit=v?'fill':'fit',land:v=>S.land=v?'line':'rows',turn:v=>S.turn=v?'side':'auto',night:v=>S.night=v,awake:v=>S.awake=v,shift:v=>S.shift=v};
 body.onchange=e=>{
   const t=e.target,d=t.dataset.do;
   if(SWITCH[d])SWITCH[d](t.checked);

@@ -15,7 +15,7 @@ function startParty(kind){
   audio();card();
   const now=Math.floor((Date.now()+S.off)/1000), n=newYearAfter(now);
   party={kind,year:kind==='test'?(season()||n).year:n.year,at:kind==='test'?now+31:n.at};
-  prepareBooms();openParty();
+  prepareBooms();openParty();if(kind==='test')count('test','start');
 }
 /* The countdown instead of the clock, for as long as people want (S.count). Ends by itself after midnight. */
 const counting=()=>party&&party.kind==='button'&&party.at-(Date.now()+S.off)/1000>30.5;
@@ -62,7 +62,7 @@ function partyDraw(sec){
   const left=party.at-sec;
   face.style.opacity=S.bright/100;
   if(left<=30&&left>0){card();$('qr').hidden=true}else if(left<-SHOW&&party.kind!=='test')card('thanks');
-  if(left<-(party.kind==='test'?SHOW:THANKS)){setTimeout(endParty);return}
+  if(left<-(party.kind==='test'?SHOW:THANKS)){if(party.kind==='test'&&!party.over){party.over=true;count('test','end')}setTimeout(endParty);return}
   if(left<=0){const y=String(party.year);party.rows=S.year==='two'?[y.slice(0,2),y.slice(2)]:[y];party.units=[]}
   else if(left<=30||party.kind==='test'){party.rows=[String(Math.min(30,left))];party.units=[]}
   else{
@@ -76,7 +76,7 @@ function partyDraw(sec){
   partyLayout();
   if(!party.open||party.beat===left)return;   // once per second, also when something redraws
   party.beat=left;
-  if(left<=0&&!party.done){party.done=true;partyLayout();if(sky)sky.midnight();else flash(3)}
+  if(left<=0&&!party.done){party.done=true;if(party.kind!=='test')count('midnight');partyLayout();if(sky)sky.midnight();else flash(3)}
   else if(left>0&&left<=30&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:left>20?1:left>10?1.07:1.3},{scale:left>20?1:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
 }
 function partyLayout(){

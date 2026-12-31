@@ -8,11 +8,11 @@ let tested=false;
 const coffee=(cls='')=>`<a class="b ${cls}" href="${COFFEE}" target="_blank" rel="noopener">☕ ${esc(W.coffee)}</a>`;
 const shareButton=cls=>`<button class="b big ${cls}" data-do="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M7 11H5v9h14v-9h-2"/></svg><span>${esc(W.together)}</span></button>`;
 async function share(b){
-  if(navigator.share)try{await navigator.share({text:W.invite,url:INVITE});return}catch(e){if(e.name==='AbortError')return}
+  if(navigator.share)try{await navigator.share({text:W.invite,url:INVITE});count('share','shared');return}catch(e){if(e.name==='AbortError')return}
   const all=W.invite+' '+INVITE;
   try{await navigator.clipboard.writeText(all)}
   catch{const t=document.createElement('textarea');t.value=all;document.body.append(t);t.select();document.execCommand('copy');t.remove()}
-  (b.lastElementChild||b).textContent=W.copied+' ✓';
+  (b.lastElementChild||b).textContent=W.copied+' ✓';count('share','copied');
 }
 const qrIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500M20 14v2M14 20h2M19 19.500h1v.500"/></svg>';
 /* the code fills the screen for a friend's camera. A tap anywhere closes it. */
@@ -21,7 +21,7 @@ function openQR(){
   const s=season(),on=s&&!s.past,m=4,n=QR.n+2*m;
   $('qr').innerHTML=`<svg viewBox="${-m} ${-m} ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR: ${INVITE}"><path fill="#fff" d="M${-m} ${-m}h${n}v${n}h${-n}z"/><path d="${QR.d}"/></svg>`
     +`<div><b>${on?esc(W.together)+' 🎆':'J-CLOCK'}</b><span dir="ltr">${INVITE.slice(8,-9)}</span>${on?`<button class="b d" id="qrS">${esc(W.share)}</button>`:''}</div><i class="pill" aria-hidden="true">✕</i>`;
-  $('qr').hidden=false;$('qr').focus();
+  count('qr');$('qr').hidden=false;$('qr').focus();
   if(on)$('qrS').onclick=e=>{e.stopPropagation();share(e.currentTarget)};
 }
 const closeQR=()=>{$('qr').hidden=true;wake()};

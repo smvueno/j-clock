@@ -1,6 +1,6 @@
 # J-CLOCK
 
-The big clock that flashes on every new minute. Hours, minutes and seconds on three rows, as big as your screen. Works offline and installs on Android and iPhone. No ads, no account, no trackers.
+The big clock that flashes on every new minute. Hours, minutes and seconds on three rows, as big as your screen. Works offline and installs on Android and iPhone. No ads, no account. It counts how it’s used, anonymously: no cookies, no IDs, and you can turn it off.
 
 **Page:** https://smvueno.github.io/j-clock/
 **Open the clock:** https://smvueno.github.io/j-clock/app/
