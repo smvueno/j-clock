@@ -38,7 +38,7 @@ function boomMaker(SR){
   return{air,boom:()=>boomOne(false),big:()=>boomOne(true),crackle:()=>crackles(1.6,240,.8),city};
 }
 const BOOMS=['city','air','big','big','boom','boom','crackle','crackle','boom','boom','big','boom'];
-let boomSet=null,boomOut=null,boomRoom=null;
+let boomSet=null,boomOut=null,boomRoom=null,boomVol=null;
 const canBoom=()=>S.booms&&boomSet&&boomSet.ready&&ac.state==='running'&&!document.hidden;
 function prepareBooms(){
   if(boomSet||!S.booms)return;audio();
@@ -59,7 +59,7 @@ function wireBooms(echo){
   boomOut=ac.createGain();const c=ac.createDynamicsCompressor(),pre=ac.createGain(),lim=ac.createWaveShaper(),k=new Float32Array(4097);
   c.threshold.value=-9;c.knee.value=8;c.ratio.value=3.5;c.attack.value=.012;c.release.value=.22;pre.gain.value=.82;
   for(let i=0;i<4097;i++)k[i]=Math.tanh((i/2048-1)*2.2)/Math.tanh(2.2);lim.curve=k;
-  boomOut.connect(c);c.connect(pre);pre.connect(lim);lim.connect(master);
+  boomOut.connect(c);c.connect(pre);pre.connect(lim);boomVol=ac.createGain();lim.connect(boomVol);boomVol.connect(master);
   boomRoom=ac.createConvolver();boomRoom.buffer=echo;const g=ac.createGain();g.gain.value=1.15;boomRoom.connect(g);g.connect(boomOut);
 }
 const soon=()=>ac.currentTime;
@@ -73,6 +73,18 @@ function boom(s,x,at=0){if(!canBoom())return;const far=distance(s),t=at||soon()+
 function midnightBoom(t){if(!canBoom())return;shot(boomSet.big[0],t,{v:1.35,rate:.8,x:.38,cut:2800,wet:.55});shot(boomSet.big[1],t,{v:1.25,rate:.95,x:.62,cut:2800,wet:.55});shot(boomSet.boom[0],t,{v:.9,rate:.95,cut:2400,wet:.4});for(const [d,x,v] of [[.24,.12,.6],[.45,.88,.6],[.74,.3,.42],[1.12,.72,.36]])shot(pickOf(boomSet.big),t+d,{v,rate:rnd(.8,.95),x,cut:620,wet:.9})}
 function crackle(v,x=rnd(.2,.8)){if(!canBoom())return;shot(pickOf(boomSet.crackle),soon(),{v:.34*v,rate:rnd(.72,.9),x,cut:3000,wet:.5})}
 function sizzle(s,x){if(!canBoom())return;const c=shot(boomSet.crackle[1],soon(),{v:.16*Math.min(2,s),rate:.5,x,cut:2600,wet:.6})}
+/* a heartbeat: two soft low knocks, with enough above 150 Hz for a phone speaker */
+function heart(t,v){
+  if(!canBoom())return;
+  for(const [d,g,f] of [[0,1,1],[.2,.62,.88]])for(const [hz,k,len] of [[92,.5,.17],[184,.42,.12],[290,.13,.07]]){
+    const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(hz*f*1.35,t+d);o.frequency.exponentialRampToValueAtTime(hz*f*.8,t+d+len);
+    a.gain.setValueAtTime(0,t+d);a.gain.linearRampToValueAtTime(v*g*k,t+d+.008);a.gain.exponentialRampToValueAtTime(.0005,t+d+len);o.connect(a);a.connect(boomOut);o.start(t+d);o.stop(t+d+len+.02);
+  }
+}
+/* how loud everything is right now, 0 to 1: the countdown climbs with it. `soft` lets the echoes sink away. */
+function level(v,t,soft=false){
+  if(!boomVol)return;const g=boomVol.gain;g.cancelScheduledValues(t);if(soft)g.setTargetAtTime(v,t,.13);else g.setValueAtTime(v,t);
+}
 /* leaving the tube, heard from far away: a soft hollow puff, then only a breath of air as it climbs */
 function launch(rise,x,s){
   if(!canBoom())return;const t=soon()+.05,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=(x-.5)*.9;

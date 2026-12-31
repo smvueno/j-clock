@@ -117,10 +117,16 @@ function reset(){for(const b of bursts){gl.deleteBuffer(b.b);gl.deleteVertexArra
 function step(dt){T+=dt;punch*=Math.exp(-dt*5.5);plan.sort((a,b)=>a.t-b.t);while(plan.length&&plan[0].t<=T){const now=T,p=plan.shift();T=p.t;p.f();T=now;plan.sort((a,b)=>a.t-b.t)}
 for(let i=bursts.length;i--;){const b=bursts[i];if(T-b.t0>b.life+b.trail+b.delay){gl.deleteBuffer(b.b);gl.deleteVertexArray(b.v);bursts.splice(i,1)}}
 }
-/* one clean firework for every second of the countdown, somewhere around the number, growing towards midnight */
+/* The countdown holds back, then grows. 30 to 21: darkness. 20 to 11: a warm glow at the horizon, a little stronger with
+   every heartbeat. 10 to 2: one clean firework a second, somewhere around the number, each bigger than the last.
+   1: dark again, everybody holds their breath. */
 let near=[0,0];const COUNT=['gold','red','cyan','orange','violet','mint','pink','blue','lime','red','gold'];
-function beat(i){const early=i>10,p=early?0:(10-i)/9,c=C[COUNT[early?i%9:i]],m=i>20?.5:early?.75:1.05+.75*p;let x,y,g=0;do{x=W*rnd(.2,.8);y=H*sky*rnd(.24,.7)}while(g++<40&&Math.hypot((x-near[0])/W,(y-near[1])/(H*sky))<.3);near=[x,y];
-add({x,y,c,c2:C.white,mix:.35,V:1.12*m,k:2.9,life:1.12,trail:.3,n:22,g:.1,size:.0155+.004*p},ball(Math.round(130+80*p)));shine(x,y,c,i>20?.25:early?.38:.55+.5*p);punch=early?0:.12+.25*p}
+function beat(i){
+  if(i>20||i<2)return;
+  if(i>10){shine(W/2,H*sky,C.orange,.05+.028*(20-i));return}
+  const p=(10-i)/8,c=C[COUNT[i]];let x,y,g=0;do{x=W*rnd(.2,.8);y=H*sky*rnd(.24,.7)}while(g++<40&&Math.hypot((x-near[0])/W,(y-near[1])/(H*sky))<.3);near=[x,y];
+  add({x,y,c,c2:C.white,mix:.35,V:1.12*(.55+1.25*p),k:2.9,life:1.05,trail:.3,n:22,g:.1,size:.0145+.005*p},ball(Math.round(110+100*p)));shine(x,y,c,.3+.75*p);punch=.3*p;
+}
 let white=-9;
 const signLight=()=>lights.reduce((m,l)=>Math.max(m,l.p*Math.min(1,(T-l.t)/.03)*Math.exp(-(T-l.t)*3.2)),0)*1.1;
 function render(){

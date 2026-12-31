@@ -1,6 +1,6 @@
 /* ---------- New Year ----------
    Counts down to the next 1 January in the chosen time zone. The last 30 seconds
-   are big numbers that grow at 20, 10 and 5, each with one firework, then the big show and the year in lights. It starts by itself in the last 30
+   are numbers that grow at 20, 10 and 5: first silence, then a heartbeat, from 10 one firework a second, then the big show and the year in lights. It starts by itself in the last 30
    seconds of the year if the clock is open. Without the graphics for it, the year shows in plain numbers. */
 let party=null,sky=null,skipped=0;const SHOW=60;   // seconds until the clock comes back
 const stage=make(face,'g');stage.style.display='none';
@@ -37,7 +37,7 @@ function openParty(){if(!party)return;openSky();party.open=true;stage.style.disp
 function endParty(back=true){
   if(!party)return;
   const test=party.kind==='test';if(!test&&party.at-Date.now()/1000<31)skipped=party.at;   // closed by hand: don't start again
-  party=null;stage.style.display='none';booked=0;if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
+  party=null;stage.style.display='none';booked=0;if(boomVol)level(1,ac.currentTime);if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
   if(test&&back){tab='fireworks';openSettings()}
 }
 function partyWatch(sec){
@@ -65,7 +65,7 @@ function partyDraw(sec){
   if(!party.open||party.beat===left)return;   // once per second, also when something redraws
   party.beat=left;
   if(left<=0&&!party.done){party.done=true;partyLayout();if(sky)sky.midnight();else flash(3)}
-  else if(left>0&&left<=30&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:1.3},{scale:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
+  else if(left>0&&left<=30&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:left>20?1:left>10?1.07:1.3},{scale:left>20?1:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
 }
 function partyLayout(){
   if(!party.rows)return;
@@ -91,7 +91,14 @@ function partyLayout(){
   });
   while(k<digits.length)digits[k++].setAttribute('d','');
 }
-function partyPlay(sec,t){const left=party.at-sec;if(left===0)midnightBoom(t);else if(left>0&&left<=30)boom(left>20?.45:left>10?.68:.95+(10-left)*.085,.5,t)}
+/* sound follows the same curve: silence, heartbeat, booms, one second of hush, midnight */
+function partyPlay(sec,t){
+  const left=party.at-sec;
+  if(left===0){level(1,t);midnightBoom(t)}
+  else if(left===1)level(.02,t,true);
+  else if(left>0&&left<=10){level(.42+.05*(10-left),t);boom(.7+(10-left)*.13,.5,t)}
+  else if(left>10&&left<=20){level(.14+.025*(20-left),t);heart(t,.4)}
+}
 const partyBuzz=sec=>{const left=party.at-sec;return left===0?'long':left>0&&left<=10?'short':'off'};
 /* The year button and its tab: from 7 days before New Year until the end of 1 January. Then they are gone until the
    next year, which is then on them. */
