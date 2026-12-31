@@ -13,7 +13,7 @@
 - Fixed-width numbers, always centred. Upright on three rows, sideways on one row (or three).
 - 8 number styles, any colour, separate colour for the seconds, size, brightness, 12 or 24 hours.
 - Alerts: every second, minute, 15 minutes, hour or own times can have a white flash, a sound and a vibration (vibration not on iPhone). From the start: one flash every minute, three every hour, no sound.
-- New Year countdown with fireworks. Quiet hours at night.
+- New Year countdown with a fireworks show and sound, made on the phone. It has its own page in the settings from 7 days before New Year to 1 January. Quiet hours at night.
 - 29 languages, picked from the device.
 - Keeps the screen on. On iPhone the installed app needs iOS 18.4 or newer for this.
 - Shows the device's own time. Fine-tune in steps of 0.1 seconds.

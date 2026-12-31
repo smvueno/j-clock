@@ -1,7 +1,7 @@
 /* ---------- fireworks ----------
    Drawn by the graphics chip. makeSky(canvas, {onLost}) gives start, beat (one second of the countdown), midnight
    (the whole show, about 65 seconds), fit (after turning the phone) and stop. Returns null when the phone can't do it. */
-const skyPart=(w,h)=>h>w?.83:.88;   // the rest is water
+const skyPart=()=>.83;   // the rest is water
 function makeSky(cv,onLost){
 const C={gold:[1,.68,.22],white:[1,.95,.86],red:[1,.16,.12],pink:[1,.24,.56],violet:[.66,.3,1],blue:[.2,.42,1],cyan:[.15,.85,1],mint:[.15,1,.62],lime:[.62,1,.16],orange:[1,.42,.08]};
 const NAMES=['red','cyan','gold','violet','mint','pink','blue','orange','lime'];
@@ -42,7 +42,7 @@ if(half)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,N);
 for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
 gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h}}
 function free(){for(const k in F){gl.deleteTexture(F[k].t);gl.deleteFramebuffer(F[k].f)}F={}}
-function size(){const w=cv.clientWidth||1,h=cv.clientHeight||1,d=Math.min(most,devicePixelRatio||1);D=d;W=Math.round(w*d);H=Math.round(h*d);cv.width=W;cv.height=H;sky=skyPart(W,H);
+function size(){const w=cv.clientWidth||1,h=cv.clientHeight||1,d=Math.min(most,devicePixelRatio||1);D=d;W=Math.round(w*d);H=Math.round(h*d);cv.width=W;cv.height=H;sky=skyPart();
 free();F={h:target(W>>1,H>>1),e:target(W>>3,H>>3),a:target(W,H),b:target(W>>2,H>>2),b2:target(W>>2,H>>2),c:target(W>>4,H>>4),c2:target(W>>4,H>>4)};resign()}
 /* ---------- fireworks ---------- */
 let wave={t:-9,x:0,y:0},punch=0,T=0,bursts=[],lights=[],plan=[],strong=-9;
@@ -86,11 +86,11 @@ function spot(s){let best=null,top=-1;for(let i=0;i<26;i++){const p=[rnd(.03,.97
 /* ---------- the year, written in lights ---------- */
 let glyphs={},cw=600;const pen=document.createElement('canvas').getContext('2d');
 function shapes(f){cw=f.w;glyphs={};for(const c of new Set(String(year))){const p=new Path2D(f.d[+c]),o=[];for(let y=14;y<1000;y+=27)for(let x=8;x<cw;x+=27){const X=x+rnd(-9,9),Y=y+rnd(-9,9);if(pen.isPointInPath(p,X,Y))o.push([X,Y])}glyphs[c]=o}}
-/* the year stands on the line one third up from the bottom, so the sky above is free. Two rows are taller and sit just
+/* upright, the year stands on the line one third up from the bottom, so the sky above is free. Sideways a little higher. Two rows are taller and sit just
    above the water. */
 function place(rows){
   const gx=70,gy=150,tall=H>W,n=rows.length,w=Math.max(...rows.map(r=>r.length*cw+(r.length-1)*gx)),h=n*1000+(n-1)*gy;
-  const k=Math.min(W*.92/w,H*(n>1?(tall?.44:.52):.4)/h),mid=Math.min(H*2/3,H*(sky-.025)-h*k/2),o=[];
+  const k=Math.min(W*.92/w,H*(n>1?(tall?.44:.52):.4)/h),mid=Math.min(H*(tall?2/3:.585),H*(sky-.025)-h*k/2),o=[];
   rows.forEach((r,i)=>{const rw=r.length*cw+(r.length-1)*gx;[...r].forEach((c,j)=>o.push({c:+c,x:(W-rw*k)/2+j*(cw+gx)*k,y:mid-h*k/2+i*(1000+gy)*k,k,row:i}))});return o}
 let sign=null,year=2027,oneRow=()=>true;
 const yearRows=()=>oneRow()?[String(year)]:[String(year).slice(0,2),String(year).slice(2)];
@@ -119,8 +119,8 @@ for(let i=bursts.length;i--;){const b=bursts[i];if(T-b.t0>b.life+b.trail+b.delay
 }
 /* one clean firework for every second of the countdown, somewhere around the number, growing towards midnight */
 let near=[0,0];const COUNT=['gold','red','cyan','orange','violet','mint','pink','blue','lime','red','gold'];
-function beat(i){const p=(10-i)/9,c=C[COUNT[i]],m=1.05+.75*p;let x,y,g=0;do{x=W*rnd(.2,.8);y=H*sky*rnd(.24,.7)}while(g++<40&&Math.hypot((x-near[0])/W,(y-near[1])/(H*sky))<.3);near=[x,y];
-add({x,y,c,c2:C.white,mix:.35,V:1.12*m,k:2.9,life:1.12,trail:.3,n:22,g:.1,size:.0155+.004*p},ball(Math.round(130+80*p)));shine(x,y,c,.55+.5*p);punch=.12+.25*p}
+function beat(i){const early=i>10,p=early?0:(10-i)/9,c=C[COUNT[early?i%9:i]],m=i>20?.5:early?.75:1.05+.75*p;let x,y,g=0;do{x=W*rnd(.2,.8);y=H*sky*rnd(.24,.7)}while(g++<40&&Math.hypot((x-near[0])/W,(y-near[1])/(H*sky))<.3);near=[x,y];
+add({x,y,c,c2:C.white,mix:.35,V:1.12*m,k:2.9,life:1.12,trail:.3,n:22,g:.1,size:.0155+.004*p},ball(Math.round(130+80*p)));shine(x,y,c,i>20?.25:early?.38:.55+.5*p);punch=early?0:.12+.25*p}
 let white=-9;
 const signLight=()=>lights.reduce((m,l)=>Math.max(m,l.p*Math.min(1,(T-l.t)/.03)*Math.exp(-(T-l.t)*3.2)),0)*1.1;
 function render(){

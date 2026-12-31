@@ -208,7 +208,7 @@ test('New Year: counts down, shows the year, goes back to the clock', async () =
   assert.match(await rows(), /^00 01 0[01]$/);
   await p.evaluate('endParty()');
   assert.equal(await rows(), 'clock');
-  await p.clock.runFor(53000); // it starts by itself in the last ten seconds
+  await p.clock.runFor(53000); // it starts by itself in the last 30 seconds
   assert.match(await rows(), /^[4-9]$/);
   await p.evaluate('sky.still=true'); // no need to draw every frame here
   await p.clock.runFor(9000);
@@ -226,7 +226,7 @@ test('New Year: counts down, shows the year, goes back to the clock', async () =
   await p.click('[data-do=year][data-v=two]');
   await p.click('[data-do=test]');
   await p.evaluate('sky.still=true');
-  await p.clock.runFor(14000);
+  await p.clock.runFor(34000);
   assert.equal(await rows(), '20 27');
   assert.ok(await p.evaluate('sky&&sky.points>5000'), 'the fireworks are drawn');
   await p.mouse.click(200, 300); // a tap goes back to the page

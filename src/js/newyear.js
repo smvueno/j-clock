@@ -1,8 +1,8 @@
 /* ---------- New Year ----------
-   Counts down to the next 1 January in the chosen time zone. The last ten seconds fill the
-   screen, each with one firework, then the big show and the year in lights. It starts by itself in the last ten
+   Counts down to the next 1 January in the chosen time zone. The last 30 seconds
+   are big numbers that grow at 20, 10 and 5, each with one firework, then the big show and the year in lights. It starts by itself in the last 30
    seconds of the year if the clock is open. Without the graphics for it, the year shows in plain numbers. */
-let party=null,sky=null;const SHOW=60;   // seconds until the clock comes back
+let party=null,sky=null,skipped=0;const SHOW=60;   // seconds until the clock comes back
 const stage=make(face,'g');stage.style.display='none';
 const digits=Array.from({length:7},()=>make(stage,'path')), labels=Array.from({length:4},()=>{const t=make(stage,'text');t.setAttribute('font-weight','700');return t});
 function newYearAfter(sec){
@@ -14,7 +14,7 @@ function newYearAfter(sec){
 function startParty(kind){
   audio();
   const now=Math.floor((Date.now()+S.off)/1000), n=newYearAfter(now);
-  party={kind,year:kind==='test'?(season()||n).year:n.year,at:kind==='test'?now+11:n.at};
+  party={kind,year:kind==='test'?(season()||n).year:n.year,at:kind==='test'?now+31:n.at};
   prepareBooms();openParty();
 }
 const calmPhone=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,13 +36,14 @@ addEventListener('resize',()=>{clearTimeout(turning);turning=setTimeout(()=>{if(
 function openParty(){if(!party)return;openSky();party.open=true;stage.style.display='';booked=0;for(const b of document.querySelectorAll('.party'))b.classList.add('on');partyButton();redraw()}
 function endParty(back=true){
   if(!party)return;
-  const test=party.kind==='test';party=null;stage.style.display='none';booked=0;if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
+  const test=party.kind==='test';if(!test&&party.at-Date.now()/1000<31)skipped=party.at;   // closed by hand: don't start again
+  party=null;stage.style.display='none';booked=0;if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
   if(test&&back){tab='fireworks';openSettings()}
 }
 function partyWatch(sec){
   const w=wall(sec);if(!S.party||w.month!==12||w.day!==31||w.hour!==23||w.minute<58)return;
   if(ac&&ac.state==='running')prepareBooms();
-  if(w.minute===59&&w.second>=50&&!quiet([w.hour,w.minute])){
+  if(w.minute===59&&w.second>=30&&sec+60-w.second!==skipped&&!quiet([w.hour,w.minute])){
     party={kind:'auto',year:w.year+1,at:sec+60-w.second};
     setTimeout(openParty);
   }
@@ -53,7 +54,7 @@ function partyDraw(sec){
   face.style.opacity=S.bright/100;
   if(left<-SHOW){setTimeout(endParty);return}
   if(left<=0){const y=String(party.year);party.rows=S.year==='two'?[y.slice(0,2),y.slice(2)]:[y];party.units=[]}
-  else if(left<=10||party.kind==='test'){party.rows=[String(left)];party.units=[]}
+  else if(left<=30||party.kind==='test'){party.rows=[String(Math.min(30,left))];party.units=[]}
   else{
     const d=Math.floor(left/86400),h=Math.floor(left/3600)%24,m=Math.floor(left/60)%60;
     party.rows=d?[String(d),two(h),two(m)]:[two(h),two(m),two(left%60)];
@@ -64,17 +65,20 @@ function partyDraw(sec){
   if(!party.open||party.beat===left)return;   // once per second, also when something redraws
   party.beat=left;
   if(left<=0&&!party.done){party.done=true;partyLayout();if(sky)sky.midnight();else flash(3)}
-  else if(left>0&&left<=10&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:1.3},{scale:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
+  else if(left>0&&left<=30&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:1.3},{scale:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
 }
 function partyLayout(){
   if(!party.rows)return;
   const f=font(),a=area(),rows=party.rows,big=!party.units.length,lights=sky&&party.done;stage.style.visibility=lights?'hidden':'';   // the lights write the year
-  if(big&&sky)a.h*=skyPart(a.w,a.h);
+  if(big&&sky)a.h*=skyPart();
   const n=rows.length,cw=f.w/1000,gx=.07,wide=a.wide&&n>1,gap=.2;
   stage.setAttribute('transform',a.turn);
   const word=party.units.length?.3:0, title=big?0:.42;                    // sizes in digit heights
   const widths=rows.map(r=>r.length*cw+(r.length-1)*gx), uw=wide?widths.reduce((x,y)=>x+y)+(n-1)*.3:Math.max(...widths), uh=(wide?1:n+(n-1)*gap)+(wide?word:0)+title+(wide?0:word*n);
-  const s=Math.min(a.w/uw,a.h/uh)*(big?1:S.scale/100);
+  let s=Math.min(a.w/uw,a.h/uh)*(big?1:S.scale/100);
+  if(big&&!party.done){   // the countdown: four sizes, the biggest for the last five seconds
+    const left=+rows[0],one=Math.min(a.w/cw,a.h);s=Math.min(s*.92,one*(left>20?.27:left>10?.38:left>5?.56:.8));
+  }
   let x=a.x+(a.w-uw*s)/2, y=a.y+(a.h-uh*s)/2+title*s, k=0;
   const write=(i,text,tx,ty,size)=>{const t=labels[i];t.textContent=text;t.setAttribute('x',tx);t.setAttribute('y',ty);t.setAttribute('font-size',size);t.setAttribute('text-anchor','middle');t.setAttribute('fill','#c4c4c4')};
   labels.forEach(t=>t.textContent='');
@@ -87,7 +91,7 @@ function partyLayout(){
   });
   while(k<digits.length)digits[k++].setAttribute('d','');
 }
-function partyPlay(sec,t){const left=party.at-sec;if(left===0)midnightBoom(t);else if(left>0&&left<=10)boom(.95+(10-left)*.085,.5,t)}
+function partyPlay(sec,t){const left=party.at-sec;if(left===0)midnightBoom(t);else if(left>0&&left<=30)boom(left>20?.45:left>10?.68:.95+(10-left)*.085,.5,t)}
 const partyBuzz=sec=>{const left=party.at-sec;return left===0?'long':left>0&&left<=10?'short':'off'};
 /* The year button and its tab: from 7 days before New Year until the end of 1 January. Then they are gone until the
    next year, which is then on them. */
