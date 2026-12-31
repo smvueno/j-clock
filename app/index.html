@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- J-CLOCK 1.3.0. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
+<!-- J-CLOCK 1.3.1. Copyright (c) 2026 Jens Madsen. MIT with the Commons Clause: free to use, change and share with credit, not free to sell. https://github.com/smvueno/j-clock -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -436,7 +436,7 @@ function boomMaker(SR){
   return{air,boom:()=>boomOne(false),big:()=>boomOne(true),crackle:()=>crackles(1.6,240,.8),city};
 }
 const BOOMS=['city','air','big','big','boom','boom','crackle','crackle','boom','boom','big','boom'];
-let boomSet=null,boomOut=null,boomRoom=null;
+let boomSet=null,boomOut=null,boomRoom=null,boomVol=null;
 const canBoom=()=>S.booms&&boomSet&&boomSet.ready&&ac.state==='running'&&!document.hidden;
 function prepareBooms(){
   if(boomSet||!S.booms)return;audio();
@@ -457,7 +457,7 @@ function wireBooms(echo){
   boomOut=ac.createGain();const c=ac.createDynamicsCompressor(),pre=ac.createGain(),lim=ac.createWaveShaper(),k=new Float32Array(4097);
   c.threshold.value=-9;c.knee.value=8;c.ratio.value=3.5;c.attack.value=.012;c.release.value=.22;pre.gain.value=.82;
   for(let i=0;i<4097;i++)k[i]=Math.tanh((i/2048-1)*2.2)/Math.tanh(2.2);lim.curve=k;
-  boomOut.connect(c);c.connect(pre);pre.connect(lim);lim.connect(master);
+  boomOut.connect(c);c.connect(pre);pre.connect(lim);boomVol=ac.createGain();lim.connect(boomVol);boomVol.connect(master);
   boomRoom=ac.createConvolver();boomRoom.buffer=echo;const g=ac.createGain();g.gain.value=1.15;boomRoom.connect(g);g.connect(boomOut);
 }
 const soon=()=>ac.currentTime;
@@ -471,6 +471,18 @@ function boom(s,x,at=0){if(!canBoom())return;const far=distance(s),t=at||soon()+
 function midnightBoom(t){if(!canBoom())return;shot(boomSet.big[0],t,{v:1.35,rate:.8,x:.38,cut:2800,wet:.55});shot(boomSet.big[1],t,{v:1.25,rate:.95,x:.62,cut:2800,wet:.55});shot(boomSet.boom[0],t,{v:.9,rate:.95,cut:2400,wet:.4});for(const [d,x,v] of [[.24,.12,.6],[.45,.88,.6],[.74,.3,.42],[1.12,.72,.36]])shot(pickOf(boomSet.big),t+d,{v,rate:rnd(.8,.95),x,cut:620,wet:.9})}
 function crackle(v,x=rnd(.2,.8)){if(!canBoom())return;shot(pickOf(boomSet.crackle),soon(),{v:.34*v,rate:rnd(.72,.9),x,cut:3000,wet:.5})}
 function sizzle(s,x){if(!canBoom())return;const c=shot(boomSet.crackle[1],soon(),{v:.16*Math.min(2,s),rate:.5,x,cut:2600,wet:.6})}
+/* a heartbeat: two soft low knocks, with enough above 150 Hz for a phone speaker */
+function heart(t,v){
+  if(!canBoom())return;
+  for(const [d,g,f] of [[0,1,1],[.2,.62,.88]])for(const [hz,k,len] of [[92,.5,.17],[184,.42,.12],[290,.13,.07]]){
+    const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(hz*f*1.35,t+d);o.frequency.exponentialRampToValueAtTime(hz*f*.8,t+d+len);
+    a.gain.setValueAtTime(0,t+d);a.gain.linearRampToValueAtTime(v*g*k,t+d+.008);a.gain.exponentialRampToValueAtTime(.0005,t+d+len);o.connect(a);a.connect(boomOut);o.start(t+d);o.stop(t+d+len+.02);
+  }
+}
+/* how loud everything is right now, 0 to 1: the countdown climbs with it. `soft` lets the echoes sink away. */
+function level(v,t,soft=false){
+  if(!boomVol)return;const g=boomVol.gain;g.cancelScheduledValues(t);if(soft)g.setTargetAtTime(v,t,.13);else g.setValueAtTime(v,t);
+}
 /* leaving the tube, heard from far away: a soft hollow puff, then only a breath of air as it climbs */
 function launch(rise,x,s){
   if(!canBoom())return;const t=soon()+.05,p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();if(p.pan)p.pan.value=(x-.5)*.9;
@@ -598,10 +610,16 @@ function reset(){for(const b of bursts){gl.deleteBuffer(b.b);gl.deleteVertexArra
 function step(dt){T+=dt;punch*=Math.exp(-dt*5.5);plan.sort((a,b)=>a.t-b.t);while(plan.length&&plan[0].t<=T){const now=T,p=plan.shift();T=p.t;p.f();T=now;plan.sort((a,b)=>a.t-b.t)}
 for(let i=bursts.length;i--;){const b=bursts[i];if(T-b.t0>b.life+b.trail+b.delay){gl.deleteBuffer(b.b);gl.deleteVertexArray(b.v);bursts.splice(i,1)}}
 }
-/* one clean firework for every second of the countdown, somewhere around the number, growing towards midnight */
+/* The countdown holds back, then grows. 30 to 21: darkness. 20 to 11: a warm glow at the horizon, a little stronger with
+   every heartbeat. 10 to 2: one clean firework a second, somewhere around the number, each bigger than the last.
+   1: dark again, everybody holds their breath. */
 let near=[0,0];const COUNT=['gold','red','cyan','orange','violet','mint','pink','blue','lime','red','gold'];
-function beat(i){const early=i>10,p=early?0:(10-i)/9,c=C[COUNT[early?i%9:i]],m=i>20?.5:early?.75:1.05+.75*p;let x,y,g=0;do{x=W*rnd(.2,.8);y=H*sky*rnd(.24,.7)}while(g++<40&&Math.hypot((x-near[0])/W,(y-near[1])/(H*sky))<.3);near=[x,y];
-add({x,y,c,c2:C.white,mix:.35,V:1.12*m,k:2.9,life:1.12,trail:.3,n:22,g:.1,size:.0155+.004*p},ball(Math.round(130+80*p)));shine(x,y,c,i>20?.25:early?.38:.55+.5*p);punch=early?0:.12+.25*p}
+function beat(i){
+  if(i>20||i<2)return;
+  if(i>10){shine(W/2,H*sky,C.orange,.05+.028*(20-i));return}
+  const p=(10-i)/8,c=C[COUNT[i]];let x,y,g=0;do{x=W*rnd(.2,.8);y=H*sky*rnd(.24,.7)}while(g++<40&&Math.hypot((x-near[0])/W,(y-near[1])/(H*sky))<.3);near=[x,y];
+  add({x,y,c,c2:C.white,mix:.35,V:1.12*(.55+1.25*p),k:2.9,life:1.05,trail:.3,n:22,g:.1,size:.0145+.005*p},ball(Math.round(110+100*p)));shine(x,y,c,.3+.75*p);punch=.3*p;
+}
 let white=-9;
 const signLight=()=>lights.reduce((m,l)=>Math.max(m,l.p*Math.min(1,(T-l.t)/.03)*Math.exp(-(T-l.t)*3.2)),0)*1.1;
 function render(){
@@ -634,7 +652,7 @@ return api;
 }
 /* ---------- New Year ----------
    Counts down to the next 1 January in the chosen time zone. The last 30 seconds
-   are big numbers that grow at 20, 10 and 5, each with one firework, then the big show and the year in lights. It starts by itself in the last 30
+   are numbers that grow at 20, 10 and 5: first silence, then a heartbeat, from 10 one firework a second, then the big show and the year in lights. It starts by itself in the last 30
    seconds of the year if the clock is open. Without the graphics for it, the year shows in plain numbers. */
 let party=null,sky=null,skipped=0;const SHOW=60;   // seconds until the clock comes back
 const stage=make(face,'g');stage.style.display='none';
@@ -671,7 +689,7 @@ function openParty(){if(!party)return;openSky();party.open=true;stage.style.disp
 function endParty(back=true){
   if(!party)return;
   const test=party.kind==='test';if(!test&&party.at-Date.now()/1000<31)skipped=party.at;   // closed by hand: don't start again
-  party=null;stage.style.display='none';booked=0;if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
+  party=null;stage.style.display='none';booked=0;if(boomVol)level(1,ac.currentTime);if(sky){sky.stop();$('sky').hidden=true}for(const b of document.querySelectorAll('.party'))b.classList.remove('on');redraw();partyButton();
   if(test&&back){tab='fireworks';openSettings()}
 }
 function partyWatch(sec){
@@ -699,7 +717,7 @@ function partyDraw(sec){
   if(!party.open||party.beat===left)return;   // once per second, also when something redraws
   party.beat=left;
   if(left<=0&&!party.done){party.done=true;partyLayout();if(sky)sky.midnight();else flash(3)}
-  else if(left>0&&left<=30&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:1.3},{scale:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
+  else if(left>0&&left<=30&&sky){sky.beat(left);if(!calmPhone())face.animate([{scale:left>20?1:left>10?1.07:1.3},{scale:left>20?1:.97,offset:.55},{scale:1}],{duration:260,easing:'ease-out'})}
 }
 function partyLayout(){
   if(!party.rows)return;
@@ -725,7 +743,14 @@ function partyLayout(){
   });
   while(k<digits.length)digits[k++].setAttribute('d','');
 }
-function partyPlay(sec,t){const left=party.at-sec;if(left===0)midnightBoom(t);else if(left>0&&left<=30)boom(left>20?.45:left>10?.68:.95+(10-left)*.085,.5,t)}
+/* sound follows the same curve: silence, heartbeat, booms, one second of hush, midnight */
+function partyPlay(sec,t){
+  const left=party.at-sec;
+  if(left===0){level(1,t);midnightBoom(t)}
+  else if(left===1)level(.02,t,true);
+  else if(left>0&&left<=10){level(.42+.05*(10-left),t);boom(.7+(10-left)*.13,.5,t)}
+  else if(left>10&&left<=20){level(.14+.025*(20-left),t);heart(t,.4)}
+}
 const partyBuzz=sec=>{const left=party.at-sec;return left===0?'long':left>0&&left<=10?'short':'off'};
 /* The year button and its tab: from 7 days before New Year until the end of 1 January. Then they are gone until the
    next year, which is then on them. */
@@ -781,7 +806,7 @@ addEventListener('pageshow',()=>{shown=null;kick();awake()});
 /* ---------- updates ----------
    The worker (see tools/worker.mjs) downloads a new version in the background and keeps it aside.
    Nothing changes until the person taps Update. Without internet every check just fails quietly. */
-const BUILD='1.3.0-cf2fbc9533549532', VERSION='1.3.0';
+const BUILD='1.3.1-fdc8a9f710b8b3da', VERSION='1.3.1';
 let reg=null,fresh=null,applying=false,ready=false;
 const ask=w=>{if(w)w.postMessage('version')};
 function check(){if(!reg)return;if(navigator.onLine)reg.update().catch(()=>{});ask(reg.active);ask(reg.waiting)}
