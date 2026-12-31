@@ -1,7 +1,7 @@
 // J-CLOCK. Copyright (c) 2026 Jens Madsen. Made by tools/build.mjs, do not edit.
 const PREFIX = 'j-clock-app-';
-const BUILD = "1.4.0-24e53abc1f19706c";
-const FILES = [["index.html","5178394abb6d2f4a"],["apple-touch-icon.png","70ed00966bfe0d63"],["icon-192.png","e54a9bcdfc7f28e0"],["icon-512.png","ce88d6eafb9f232b"],["icon-maskable.png","4b7ba3d5502e96f2"],["manifest.webmanifest","49c1afaa6de2a8b1"]];
+const BUILD = "1.5.0-83b0c416fbbe1957";
+const FILES = [["index.html","77dece0c507b1c0b"],["apple-touch-icon.png","70ed00966bfe0d63"],["icon-192.png","e54a9bcdfc7f28e0"],["icon-512.png","ce88d6eafb9f232b"],["icon-maskable.png","4b7ba3d5502e96f2"],["manifest.webmanifest","49c1afaa6de2a8b1"]];
 const url = (file) => new URL(file, self.registration.scope).href;
 const NOTE = url('./current-version');
 

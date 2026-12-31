@@ -22,7 +22,7 @@
 
 ## Privacy
 
-- The clock has no trackers. Settings stay on the device. It only goes online to look for a new version.
+- The clock counts how it is used, anonymously: daily totals, no cookies, no IDs, with an off switch under More. Settings stay on the device. It goes online only for that and to look for a new version.
 
 ## Licence
 
