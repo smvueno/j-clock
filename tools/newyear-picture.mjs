@@ -19,7 +19,7 @@ await p.evaluate((year) => {
   $('bar').style.display = 'none';
   shown = 100; party = { kind: 'test', year, at: 100, units: [] };
   openParty(); sky.still = true;
-  for (let i = 0; i < 90; i++) sky.step(0.1);
+  for (let i = 0; i < 15; i++) sky.step(0.1);
 }, year);
 await p.waitForTimeout(300);
 await p.screenshot({ path: join(root, `site/newyear/${year}.jpg`), type: 'jpeg', quality: 88 });
